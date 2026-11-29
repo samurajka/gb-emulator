@@ -15,10 +15,10 @@ const OPCODES: [fn(&mut Cpu) -> u8; 256] = [
     sub_90, sub_91, sub_92, sub_93, sub_94, sub_95, sub_96, sub_97, sbc_98, sbc_99, sbc_9a, sbc_9b, sbc_9c, sbc_9d, sbc_9e, sbc_9f, // 90
     and_a0, and_a1, and_a2, and_a3, and_a4, and_a5, and_a6, and_a7, xor_a8, xor_a9, xor_aa, xor_ab, xor_ac, xor_ad, xor_ae, xor_af, // A0
     or_b0, or_b1, or_b2, or_b3, or_b4, or_b5, or_b6, or_b7, cp_b8, cp_b9, cp_ba, cp_bb, cp_bc, cp_bd, cp_be, cp_bf, // B0
-    todo, todo, todo, todo, todo, todo, add_c6, todo, todo, todo, todo, todo, todo, todo, adc_ce, todo, // C0
-    todo, todo, todo, todo, todo, todo, sub_d6, todo, todo, todo, todo, todo, todo, todo, sbc_de, todo, // D0
-    ld_e0, todo, ld_e2, todo, todo, todo, and_e6, todo, add_e8, todo, ld_ea, todo, todo, todo, xor_ee, todo, // E0
-    ld_f0, todo, ld_f2, todo, todo, todo, or_f6, todo, ld_f8, ld_f9, ld_fa, todo, todo, todo, cp_fe, todo, // F0
+    todo, pop_c1, todo, todo, todo, push_c5, add_c6, todo, todo, todo, todo, todo, todo, todo, adc_ce, todo, // C0
+    todo, pop_d1, todo, todo, todo, push_d5, sub_d6, todo, todo, todo, todo, todo, todo, todo, sbc_de, todo, // D0
+    ld_e0, pop_e1, ld_e2, todo, todo, push_e5, and_e6, todo, add_e8, todo, ld_ea, todo, todo, todo, xor_ee, todo, // E0
+    ld_f0, pop_f1, ld_f2, todo, todo, push_f5, or_f6, todo, ld_f8, ld_f9, ld_fa, todo, todo, todo, cp_fe, todo, // F0
 ];
 
 fn todo(cpu: &mut Cpu) -> u8 {
@@ -1262,6 +1262,20 @@ fn cp_bf(cpu: &mut Cpu) -> u8 {
     1
 }
 
+// POP BC
+fn pop_c1(cpu: &mut Cpu) -> u8 {
+    let value = cpu.pop();
+    cpu.set_register_pair(RegisterPair::BC, value);
+    3
+}
+
+// PUSH BC
+fn push_c5(cpu: &mut Cpu) -> u8 {
+    let value = cpu.get_register_pair(RegisterPair::BC);
+    cpu.push(value);
+    4
+}
+
 // ADD A, u8
 fn add_c6(cpu: &mut Cpu) -> u8 {
     let value = cpu.fetch();
@@ -1274,6 +1288,20 @@ fn adc_ce(cpu: &mut Cpu) -> u8 {
     let value = cpu.fetch();
     cpu.a_add_u8(value, true);
     2
+}
+
+// POP DE
+fn pop_d1(cpu: &mut Cpu) -> u8 {
+    let value = cpu.pop();
+    cpu.set_register_pair(RegisterPair::DE, value);
+    3
+}
+
+// PUSH DE
+fn push_d5(cpu: &mut Cpu) -> u8 {
+    let value = cpu.get_register_pair(RegisterPair::DE);
+    cpu.push(value);
+    4
 }
 
 // SUB A, u8
@@ -1297,6 +1325,20 @@ fn ld_e0(cpu: &mut Cpu) -> u8 {
     let value = cpu.get_register(Register::A);
     cpu.write_ram(address, value);
     3
+}
+
+// POP HL
+fn pop_e1(cpu: &mut Cpu) -> u8 {
+    let value = cpu.pop();
+    cpu.set_register_pair(RegisterPair::HL, value);
+    3
+}
+
+// PUSH HL
+fn push_e5(cpu: &mut Cpu) -> u8 {
+    let value = cpu.get_register_pair(RegisterPair::HL);
+    cpu.push(value);
+    4
 }
 
 // LD (FF00+C), A
@@ -1355,6 +1397,13 @@ fn ld_f0(cpu: &mut Cpu) -> u8 {
     3
 }
 
+// POP AF
+fn pop_f1(cpu: &mut Cpu) -> u8 {
+    let value = cpu.pop();
+    cpu.set_register_pair(RegisterPair::AF, value);
+    3
+}
+
 // LD A, (FF00+C)
 fn ld_f2(cpu: &mut Cpu) -> u8 {
     let offset = cpu.get_register(Register::C) as u16;
@@ -1362,6 +1411,13 @@ fn ld_f2(cpu: &mut Cpu) -> u8 {
     let value = cpu.read_ram(address);
     cpu.set_register(Register::A, value);
     2
+}
+
+// PUSH AF
+fn push_f5(cpu: &mut Cpu) -> u8 {
+    let value = cpu.get_register_pair(RegisterPair::AF);
+    cpu.push(value);
+    4
 }
 
 // OR A, u8 
