@@ -1205,6 +1205,63 @@ fn or_b7(cpu: &mut Cpu) -> u8 {
     1
 }
 
+// CP A, B
+fn cp_b8(cpu: &mut Cpu) -> u8 {
+    let value = cpu.get_register(Register::B);
+    cpu.a_cp_u8(value);
+    1
+}
+
+// CP A, C
+fn cp_b9(cpu: &mut Cpu) -> u8 {
+    let value = cpu.get_register(Register::C);
+    cpu.a_cp_u8(value);
+    1
+}
+
+// CP A, D
+fn cp_ba(cpu: &mut Cpu) -> u8 {
+    let value = cpu.get_register(Register::D);
+    cpu.a_cp_u8(value);
+    1
+}
+
+// CP A, E
+fn cp_bb(cpu: &mut Cpu) -> u8 {
+    let value = cpu.get_register(Register::E);
+    cpu.a_cp_u8(value);
+    1
+}
+
+// CP A, H
+fn cp_bc(cpu: &mut Cpu) -> u8 {
+    let value = cpu.get_register(Register::H);
+    cpu.a_cp_u8(value);
+    1
+}
+
+// CP A, L
+fn cp_bd(cpu: &mut Cpu) -> u8 {
+    let value = cpu.get_register(Register::L);
+    cpu.a_cp_u8(value);
+    1
+}
+
+// CP A, (HL)
+fn cp_be(cpu: &mut Cpu) -> u8 {
+    let address = cpu.get_register_pair(RegisterPair::HL);
+    let value = cpu.read_ram(address);
+    cpu.a_cp_u8(value);
+    2
+}
+
+// CP A, A
+fn cp_bf(cpu: &mut Cpu) -> u8 {
+    let value = cpu.get_register(Register::A);
+    cpu.a_cp_u8(value);
+    1
+}
+
 // LD (FF00+u8), A
 fn ld_e0(cpu: &mut Cpu) -> u8 {
     let offset = cpu.fetch() as u16;
