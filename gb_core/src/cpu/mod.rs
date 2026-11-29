@@ -306,4 +306,19 @@ impl Cpu {
         self.set_flag(Flag::H, set_h);
         self.set_flag(Flag::C, result.1);
     }
+
+    pub fn pop(&mut self) -> u16 {
+        assert_ne!(self.sp, 0xFFFE, "Trying to pop empty stack");
+        let low = self.read_ram(self.sp);
+        let high = self.read_ram(self.sp + 1);
+        let value = merge_bytes(high, low);
+        self.sp += 2;
+        return value;
+    }
+
+    pub fn push(&mut self, value: u16) {
+        self.sp -= 2;
+        self.write_ram(self.sp, value.low_byte());
+        self.write_ram(self.sp + 1, value.high_byte());
+    }
 }
