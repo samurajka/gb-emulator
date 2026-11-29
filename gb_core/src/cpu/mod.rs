@@ -129,6 +129,14 @@ impl Cpu {
         }
     }
 
+    pub fn get_pc(&self) -> u16 {
+        self.pc
+    }
+
+    pub fn set_pc(&mut self, value: u16) {
+        self.pc = value;
+    }
+
     pub fn get_flag(&self, f: Flag) -> bool {
         match f {
             Flag::Z => { (self.f & 0b1000_0000) != 0 },
