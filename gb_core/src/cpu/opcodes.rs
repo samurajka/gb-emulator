@@ -1148,6 +1148,63 @@ fn xor_af(cpu: &mut Cpu) -> u8 {
     1
 }
 
+// OR A, B
+fn or_b0(cpu: &mut Cpu) -> u8 {
+    let value = cpu.get_register(Register::B);
+    cpu.a_or_u8(value);
+    1
+}
+
+// OR A, C
+fn or_b1(cpu: &mut Cpu) -> u8 {
+    let value = cpu.get_register(Register::C);
+    cpu.a_or_u8(value);
+    1
+}
+
+// OR A, D
+fn or_b2(cpu: &mut Cpu) -> u8 {
+    let value = cpu.get_register(Register::D);
+    cpu.a_or_u8(value);
+    1
+}
+
+// OR A, E
+fn or_b3(cpu: &mut Cpu) -> u8 {
+    let value = cpu.get_register(Register::E);
+    cpu.a_or_u8(value);
+    1
+}
+
+// OR A, H
+fn or_b4(cpu: &mut Cpu) -> u8 {
+    let value = cpu.get_register(Register::H);
+    cpu.a_or_u8(value);
+    1
+}
+
+// OR A, L
+fn or_b5(cpu: &mut Cpu) -> u8 {
+    let value = cpu.get_register(Register::L);
+    cpu.a_or_u8(value);
+    1
+}
+
+// OR A, (HL)
+fn or_b6(cpu: &mut Cpu) -> u8 {
+    let address = cpu.get_register_pair(RegisterPair::HL);
+    let value = cpu.read_ram(address);
+    cpu.a_or_u8(value);
+    2
+}
+
+// OR A, A
+fn or_b7(cpu: &mut Cpu) -> u8 {
+    let value = cpu.get_register(Register::A);
+    cpu.a_or_u8(value);
+    1
+}
+
 // LD (FF00+u8), A
 fn ld_e0(cpu: &mut Cpu) -> u8 {
     let offset = cpu.fetch() as u16;
