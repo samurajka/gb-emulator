@@ -1348,6 +1348,18 @@ fn jp_c3(cpu: &mut Cpu) -> u8 {
     4
 }
 
+// CALL NZ, u16
+fn call_c4(cpu: &mut Cpu) -> u8 {
+    let address = cpu.fetch_u16();
+    if !cpu.get_flag(Flag::Z) {
+        cpu.push(cpu.get_pc());
+        cpu.set_pc(address);
+        6
+    } else {
+        3
+    }
+}
+
 // PUSH BC
 fn push_c5(cpu: &mut Cpu) -> u8 {
     let value = cpu.get_register_pair(RegisterPair::BC);
@@ -1371,6 +1383,26 @@ fn jp_ca(cpu: &mut Cpu) -> u8 {
     } else {
         3
     }
+}
+
+// CALL Z, u16
+fn call_cc(cpu: &mut Cpu) -> u8 {
+    let address = cpu.fetch_u16();
+    if cpu.get_flag(Flag::Z) {
+        cpu.push(cpu.get_pc());
+        cpu.set_pc(address);
+        6
+    } else {
+        3
+    }
+}
+
+// CALL u16
+fn call_cd(cpu: &mut Cpu) -> u8 {
+    let address = cpu.fetch_u16();
+    cpu.push(cpu.get_pc());
+    cpu.set_pc(address);
+    6
 }
 
 // ADC A, u8
@@ -1398,6 +1430,18 @@ fn jp_d2(cpu: &mut Cpu) -> u8 {
     }
 }
 
+// CALL NC, u16
+fn call_d4(cpu: &mut Cpu) -> u8 {
+    let address = cpu.fetch_u16();
+    if !cpu.get_flag(Flag::C) {
+        cpu.push(cpu.get_pc());
+        cpu.set_pc(address);
+        6
+    } else {
+        3
+    }
+}
+
 // PUSH DE
 fn push_d5(cpu: &mut Cpu) -> u8 {
     let value = cpu.get_register_pair(RegisterPair::DE);
@@ -1418,6 +1462,18 @@ fn jp_da(cpu: &mut Cpu) -> u8 {
     if cpu.get_flag(Flag::C) {
         cpu.set_pc(address);
         4
+    } else {
+        3
+    }
+}
+
+// CALL C, u16
+fn call_dc(cpu: &mut Cpu) -> u8 {
+    let address = cpu.fetch_u16();
+    if cpu.get_flag(Flag::C) {
+        cpu.push(cpu.get_pc());
+        cpu.set_pc(address);
+        6
     } else {
         3
     }
