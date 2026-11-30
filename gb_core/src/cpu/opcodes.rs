@@ -163,6 +163,15 @@ fn ld_16(cpu: &mut Cpu) -> u8 {
     2
 }
 
+// JR i8
+fn jr_18(cpu: &mut Cpu) -> u8 {
+    let offset = cpu.fetch() as i8 as u16;
+    let mut pc = cpu.get_pc();
+    pc = pc.wrapping_add(offset);
+    cpu.set_pc(pc);
+    3
+}
+
 // LD HL, DE
 fn add_19(cpu: &mut Cpu) -> u8 {
     cpu.r16_add_r16(RegisterPair::HL, RegisterPair::DE);
@@ -200,6 +209,19 @@ fn ld_1e(cpu: &mut Cpu) -> u8 {
     let value = cpu.fetch();
     cpu.set_register(Register::E, value);
     2
+}
+
+// JR NZ, i8
+fn jr_20(cpu: &mut Cpu) -> u8 {
+    let offset = cpu.fetch() as i8 as u16;
+    let mut pc = cpu.get_pc();
+    pc = pc.wrapping_add(offset);
+    if !cpu.get_flag(Flag::Z) {
+        cpu.set_pc(pc);
+        3
+    } else {
+        2
+    }
 }
 
 // LD HL, u16
@@ -243,6 +265,19 @@ fn ld_26(cpu: &mut Cpu) -> u8 {
     2
 }
 
+// JR Z, i8
+fn jr_28(cpu: &mut Cpu) -> u8 {
+    let offset = cpu.fetch() as i8 as u16;
+    let mut pc = cpu.get_pc();
+    pc = pc.wrapping_add(offset);
+    if cpu.get_flag(Flag::Z) {
+        cpu.set_pc(pc);
+        3
+    } else {
+        2
+    }
+}
+
 // ADD HL, HL
 fn add_29(cpu: &mut Cpu) -> u8 {
     cpu.r16_add_r16(RegisterPair::HL, RegisterPair::HL);
@@ -281,6 +316,19 @@ fn ld_2e(cpu: &mut Cpu) -> u8 {
     let value = cpu.fetch();
     cpu.set_register(Register::L, value);
     2
+}
+
+// JR NC, i8
+fn jr_30(cpu: &mut Cpu) -> u8 {
+    let offset = cpu.fetch() as i8 as u16;
+    let mut pc = cpu.get_pc();
+    pc = pc.wrapping_add(offset);
+    if !cpu.get_flag(Flag::C) {
+        cpu.set_pc(pc);
+        3
+    } else {
+        2
+    }
 }
 
 // LD SP, u16
@@ -323,6 +371,19 @@ fn ld_36(cpu: &mut Cpu) -> u8 {
     let address = cpu.get_register_pair(RegisterPair::HL);
     cpu.write_ram(address, value);
     3
+}
+
+// JR C, i8
+fn jr_38(cpu: &mut Cpu) -> u8 {
+    let offset = cpu.fetch() as i8 as u16;
+    let mut pc = cpu.get_pc();
+    pc = pc.wrapping_add(offset);
+    if cpu.get_flag(Flag::C) {
+        cpu.set_pc(pc);
+        3
+    } else {
+        2
+    }
 }
 
 // ADD HL, SP
@@ -1269,6 +1330,24 @@ fn pop_c1(cpu: &mut Cpu) -> u8 {
     3
 }
 
+// JP NZ, u16
+fn jp_c2(cpu: &mut Cpu) -> u8 {
+    let address = cpu.fetch_u16();
+    if !cpu.get_flag(Flag::Z) {
+        cpu.set_pc(address);
+        4
+    } else {
+        3
+    }
+}
+
+// JP u16
+fn jp_c3(cpu: &mut Cpu) -> u8 {
+    let address = cpu.fetch_u16();
+    cpu.set_pc(address);
+    4
+}
+
 // PUSH BC
 fn push_c5(cpu: &mut Cpu) -> u8 {
     let value = cpu.get_register_pair(RegisterPair::BC);
@@ -1281,6 +1360,17 @@ fn add_c6(cpu: &mut Cpu) -> u8 {
     let value = cpu.fetch();
     cpu.a_add_u8(value, false);
     2
+}
+
+// JP Z, u16
+fn jp_ca(cpu: &mut Cpu) -> u8 {
+    let address = cpu.fetch_u16();
+    if cpu.get_flag(Flag::Z) {
+        cpu.set_pc(address);
+        4
+    } else {
+        3
+    }
 }
 
 // ADC A, u8
@@ -1297,6 +1387,17 @@ fn pop_d1(cpu: &mut Cpu) -> u8 {
     3
 }
 
+// JP NC, u16
+fn jp_d2(cpu: &mut Cpu) -> u8 {
+    let address = cpu.fetch_u16();
+    if !cpu.get_flag(Flag::C) {
+        cpu.set_pc(address);
+        4
+    } else {
+        3
+    }
+}
+
 // PUSH DE
 fn push_d5(cpu: &mut Cpu) -> u8 {
     let value = cpu.get_register_pair(RegisterPair::DE);
@@ -1309,6 +1410,17 @@ fn sub_d6(cpu: &mut Cpu) -> u8 {
     let value = cpu.fetch();
     cpu.a_sub_u8(value, false);
     2
+}
+
+// JP C, u16
+fn jp_da(cpu: &mut Cpu) -> u8 {
+    let address = cpu.fetch_u16();
+    if cpu.get_flag(Flag::C) {
+        cpu.set_pc(address);
+        4
+    } else {
+        3
+    }
 }
 
 // SBC A, u8
@@ -1371,6 +1483,13 @@ fn add_e8(cpu: &mut Cpu) -> u8 {
     cpu.set_flag(Flag::H, set_h);
     cpu.set_flag(Flag::C, set_c);
     4
+}
+
+// JP HL
+fn jp_e9(cpu: &mut Cpu) -> u8 {
+    let address = cpu.get_register_pair(RegisterPair::HL);
+    cpu.set_pc(address);
+    1
 }
 
 // LD (u16), A
