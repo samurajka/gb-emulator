@@ -17,6 +17,34 @@ impl ByteOperations for u16 {
     }
 }
 
+pub trait BitOperations {
+    fn get_bit(&self, bit: u8) -> bool;
+    fn set_bit(&mut self, bit: u8, set: bool);
+}
+
+macro_rules! impl_bit_operations {
+    ($T:ty) => {
+        impl BitOperations for $T {
+            fn get_bit(&self, bit: u8) -> bool {
+                let mask = 0b1 << bit;
+                (self & mask) != 0
+            }
+
+            fn set_bit(&mut self, bit: u8, set: bool) {
+                let mask = 0b1 << bit;
+                if set {
+                    *self |= mask;
+                } else {
+                    *self &= !mask;
+                }
+            }
+        }      
+    };
+}
+
+impl_bit_operations!(u8);
+impl_bit_operations!(u16);
+
 pub fn check_c_carry_u8(lhs: u8, rhs: u8) -> bool {
     lhs.checked_add(rhs).is_none()
 }
