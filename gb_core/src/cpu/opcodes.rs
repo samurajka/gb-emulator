@@ -1323,6 +1323,17 @@ fn cp_bf(cpu: &mut Cpu) -> u8 {
     1
 }
 
+// RET NZ
+fn ret_c0(cpu: &mut Cpu) -> u8 {
+    let address = cpu.pop();
+    if !cpu.get_flag(Flag::Z) {
+        cpu.set_pc(address);
+        5
+    } else {
+        2
+    }
+}
+
 // POP BC
 fn pop_c1(cpu: &mut Cpu) -> u8 {
     let value = cpu.pop();
@@ -1374,6 +1385,24 @@ fn add_c6(cpu: &mut Cpu) -> u8 {
     2
 }
 
+// RET Z
+fn ret_c8(cpu: &mut Cpu) -> u8 {
+    let address = cpu.pop();
+    if cpu.get_flag(Flag::Z) {
+        cpu.set_pc(address);
+        5
+    } else {
+        2
+    }
+}
+
+// RET
+fn ret_c9(cpu: &mut Cpu) -> u8 {
+    let address = cpu.pop();
+    cpu.set_pc(address);
+    4
+}
+
 // JP Z, u16
 fn jp_ca(cpu: &mut Cpu) -> u8 {
     let address = cpu.fetch_u16();
@@ -1410,6 +1439,17 @@ fn adc_ce(cpu: &mut Cpu) -> u8 {
     let value = cpu.fetch();
     cpu.a_add_u8(value, true);
     2
+}
+
+// RET NC
+fn ret_d0(cpu: &mut Cpu) -> u8 {
+    let address = cpu.pop();
+    if !cpu.get_flag(Flag::C) {
+        cpu.set_pc(address);
+        5
+    } else {
+        2
+    }
 }
 
 // POP DE
@@ -1454,6 +1494,17 @@ fn sub_d6(cpu: &mut Cpu) -> u8 {
     let value = cpu.fetch();
     cpu.a_sub_u8(value, false);
     2
+}
+
+// RET C
+fn ret_d8(cpu: &mut Cpu) -> u8 {
+    let address = cpu.pop();
+    if cpu.get_flag(Flag::C) {
+        cpu.set_pc(address);
+        5
+    } else {
+        2
+    }
 }
 
 // JP C, u16
