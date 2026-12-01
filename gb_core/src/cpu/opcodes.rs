@@ -1385,6 +1385,13 @@ fn add_c6(cpu: &mut Cpu) -> u8 {
     2
 }
 
+// RST 00h
+fn rst_c7(cpu: &mut Cpu) -> u8 {
+    cpu.push(cpu.get_pc());
+    cpu.set_pc(0x0000);
+    4
+}
+
 // RET Z
 fn ret_c8(cpu: &mut Cpu) -> u8 {
     let address = cpu.pop();
@@ -1439,6 +1446,13 @@ fn adc_ce(cpu: &mut Cpu) -> u8 {
     let value = cpu.fetch();
     cpu.a_add_u8(value, true);
     2
+}
+
+// RST 08h
+fn rst_cf(cpu: &mut Cpu) -> u8 {
+    cpu.push(cpu.get_pc());
+    cpu.set_pc(0x0008);
+    4
 }
 
 // RET NC
@@ -1496,6 +1510,13 @@ fn sub_d6(cpu: &mut Cpu) -> u8 {
     2
 }
 
+// RST 10h
+fn rst_d7(cpu: &mut Cpu) -> u8 {
+    cpu.push(cpu.get_pc());
+    cpu.set_pc(0x0010);
+    4
+}
+
 // RET C
 fn ret_d8(cpu: &mut Cpu) -> u8 {
     let address = cpu.pop();
@@ -1537,6 +1558,13 @@ fn sbc_de(cpu: &mut Cpu) -> u8 {
     2
 }
 
+// RST 18h
+fn rst_df(cpu: &mut Cpu) -> u8 {
+    cpu.push(cpu.get_pc());
+    cpu.set_pc(0x0018);
+    4
+}
+
 // LD (FF00+u8), A
 fn ld_e0(cpu: &mut Cpu) -> u8 {
     let offset = cpu.fetch() as u16;
@@ -1576,6 +1604,13 @@ fn and_e6(cpu: &mut Cpu) -> u8 {
     2
 }
 
+// RST 20h
+fn rst_e7(cpu: &mut Cpu) -> u8 {
+    cpu.push(cpu.get_pc());
+    cpu.set_pc(0x0020);
+    4
+}
+
 // ADD SP, i8
 fn add_e8(cpu: &mut Cpu) -> u8 {
     let value = cpu.fetch() as i8 as i16 as u16;
@@ -1612,6 +1647,13 @@ fn xor_ee(cpu: &mut Cpu) -> u8 {
     let value = cpu.fetch();
     cpu.a_xor_u8(value);
     2
+}
+
+// RST 28h
+fn rst_ef(cpu: &mut Cpu) -> u8 {
+    cpu.push(cpu.get_pc());
+    cpu.set_pc(0x0028);
+    4
 }
 
 // LD A, (FF00+u8)
@@ -1653,6 +1695,13 @@ fn or_f6(cpu: &mut Cpu) -> u8 {
     2
 }
 
+// RST 30h
+fn rst_f7(cpu: &mut Cpu) -> u8 {
+    cpu.push(cpu.get_pc());
+    cpu.set_pc(0x0030);
+    4
+}
+
 // LD HL, SP+i8
 fn ld_f8(cpu: &mut Cpu) -> u8 {
     let offset = cpu.fetch() as i8 as i16 as u16;
@@ -1688,4 +1737,11 @@ fn cp_fe(cpu: &mut Cpu) -> u8 {
     let value = cpu.fetch();
     cpu.a_cp_u8(value);
     2
+}
+
+// RST 38h
+fn rst_ff(cpu: &mut Cpu) -> u8 {
+    cpu.push(cpu.get_pc());
+    cpu.set_pc(0x0038);
+    4
 }
