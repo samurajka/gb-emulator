@@ -1,3 +1,5 @@
+use std::sync::WaitTimeoutResult;
+
 use crate::cpu::*;
 use crate::utils::*;
 
@@ -28,6 +30,46 @@ fn todo(cpu: &mut Cpu) -> u8 {
 pub fn execute(cpu: &mut Cpu) -> u8 {
     let op_index = cpu.fetch();
     OPCODES[op_index as usize](cpu)
+}
+
+// Special instruction, separated from the rest
+// PREFIX CB
+fn prefix_cb(cpu: &mut Cpu) -> u8 {
+    let cb_index = cpu.fetch();
+    execute_cb(cpu, cb_index)
+}
+
+fn get_cb_register(op: u8) -> Register {
+    match op & 0b111 {
+        0 => { Register::B },
+        1 => { Register::C },
+        2 => { Register::D },
+        3 => { Register::E },
+        4 => { Register::H },
+        5 => { Register::L },
+        6 => { Register::HL },
+        7 => { Register::A },
+        _ => unreachable!()
+    }
+}
+
+fn execute_cb(cpu: &mut Cpu, op: u8) -> u8 {
+    let cb_register = get_cb_register(op);
+    let result = if cb_register == Register::HL { 4 } else { 2 };
+    match op {
+        0x00..=0x07 => { unimplemented!(); },
+        0x08..=0x0F => { unimplemented!(); },
+        0x10..=0x17 => { unimplemented!(); },
+        0x18..=0x1F => { unimplemented!(); },
+        0x20..=0x27 => { unimplemented!(); },
+        0x28..=0x2F => { unimplemented!(); },
+        0x30..=0x37 => { unimplemented!(); },
+        0x38..=0x3F => { unimplemented!(); },
+        0x40..=0x7F => { unimplemented!(); },
+        0x80..=0xBF => { unimplemented!(); },
+        0xC0..=0xFF => { unimplemented!(); },
+    }
+    result
 }
 
 // NOP  an instruction that does nothing
