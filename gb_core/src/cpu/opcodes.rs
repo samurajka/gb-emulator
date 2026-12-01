@@ -4,9 +4,9 @@ use crate::utils::*;
 const OPCODES: [fn(&mut Cpu) -> u8; 256] = [
 //   00      01      02      03      04      05      06    07     08     09    0A     0B      0C      0D     0E     0F
     nop_00, ld_01, ld_02, inc_03, inc_04, dec_05, ld_06, todo, ld_08, add_09, ld_0a, dec_0b, inc_0c, dec_0d, ld_0e, todo, // 00
-    todo, ld_11, ld_12, inc_13, inc_14, dec_15, ld_16, todo, todo, add_19, ld_1a, dec_1b, inc_1c, dec_1d, ld_1e, todo, // 10
-    todo, ld_21, ld_22, inc_23, inc_24, dec_25, ld_26, todo, todo, add_29, ld_2a, dec_2b, inc_2c, dec_2d, ld_2e, todo, // 20
-    todo, ld_31, ld_32, inc_33, inc_34, dec_35, ld_36, todo, todo, add_39, ld_3a, dec_3b, inc_3c, dec_3d, ld_3e, todo, // 30
+    todo, ld_11, ld_12, inc_13, inc_14, dec_15, ld_16, todo, jr_18, add_19, ld_1a, dec_1b, inc_1c, dec_1d, ld_1e, todo, // 10
+    jr_20, ld_21, ld_22, inc_23, inc_24, dec_25, ld_26, todo, jr_28, add_29, ld_2a, dec_2b, inc_2c, dec_2d, ld_2e, todo, // 20
+    jr_30, ld_31, ld_32, inc_33, inc_34, dec_35, ld_36, todo, jr_38, add_39, ld_3a, dec_3b, inc_3c, dec_3d, ld_3e, todo, // 30
     ld_40, ld_41, ld_42, ld_43, ld_44, ld_45, ld_46, ld_47, ld_48, ld_49, ld_4a, ld_4b, ld_4c, ld_4d, ld_4e, ld_4f, // 40
     ld_50, ld_51, ld_52, ld_53, ld_54, ld_55, ld_56, ld_57, ld_58, ld_59, ld_5a, ld_5b, ld_5c, ld_5d, ld_5e, ld_5f, // 50
     ld_60, ld_61, ld_62, ld_63, ld_64, ld_65, ld_66, ld_67, ld_68, ld_69, ld_6a, ld_6b, ld_6c, ld_6d, ld_6e, ld_6f, // 60
@@ -15,10 +15,10 @@ const OPCODES: [fn(&mut Cpu) -> u8; 256] = [
     sub_90, sub_91, sub_92, sub_93, sub_94, sub_95, sub_96, sub_97, sbc_98, sbc_99, sbc_9a, sbc_9b, sbc_9c, sbc_9d, sbc_9e, sbc_9f, // 90
     and_a0, and_a1, and_a2, and_a3, and_a4, and_a5, and_a6, and_a7, xor_a8, xor_a9, xor_aa, xor_ab, xor_ac, xor_ad, xor_ae, xor_af, // A0
     or_b0, or_b1, or_b2, or_b3, or_b4, or_b5, or_b6, or_b7, cp_b8, cp_b9, cp_ba, cp_bb, cp_bc, cp_bd, cp_be, cp_bf, // B0
-    todo, pop_c1, todo, todo, todo, push_c5, add_c6, todo, todo, todo, todo, todo, todo, todo, adc_ce, todo, // C0
-    todo, pop_d1, todo, todo, todo, push_d5, sub_d6, todo, todo, todo, todo, todo, todo, todo, sbc_de, todo, // D0
-    ld_e0, pop_e1, ld_e2, todo, todo, push_e5, and_e6, todo, add_e8, todo, ld_ea, todo, todo, todo, xor_ee, todo, // E0
-    ld_f0, pop_f1, ld_f2, todo, todo, push_f5, or_f6, todo, ld_f8, ld_f9, ld_fa, todo, todo, todo, cp_fe, todo, // F0
+    ret_c0, pop_c1, jp_c2, jp_c3, call_c4, push_c5, add_c6, rst_c7, ret_c8, ret_c9, jp_ca, todo, call_cc, call_cd, adc_ce, rst_cf, // C0
+    ret_d0, pop_d1, jp_d2, todo, call_d4, push_d5, sub_d6, rst_d7, ret_d8, todo, jp_da, todo, call_dc, todo, sbc_de, rst_df, // D0
+    ld_e0, pop_e1, ld_e2, todo, todo, push_e5, and_e6, rst_e7, add_e8, jp_e9, ld_ea, todo, todo, todo, xor_ee, rst_ef, // E0
+    ld_f0, pop_f1, ld_f2, todo, todo, push_f5, or_f6, rst_f7, ld_f8, ld_f9, ld_fa, todo, todo, todo, cp_fe, rst_ff, // F0
 ];
 
 fn todo(cpu: &mut Cpu) -> u8 {
