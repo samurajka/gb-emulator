@@ -329,4 +329,32 @@ impl Cpu {
         self.write_ram(self.sp, value.low_byte());
         self.write_ram(self.sp + 1, value.high_byte());
     }
+
+    pub fn bit_rotate_left(&mut self, register: Register, carry: bool) {
+        let value = self.get_register(register);
+        let msb = value.get_bit(7);
+        let mut new = value.rotate_left(1);
+        if carry {
+            new.set_bit(0, self.get_flag(Flag::C));
+        }
+        self.set_register(register, new);
+        self.set_flag(Flag::Z, new == 0);
+        self.set_flag(Flag::N, false);
+        self.set_flag(Flag::H, false);
+        self.set_flag(Flag::C, msb);
+    }
+
+    pub fn bit_rotate_right(&mut self, register: Register, carry: bool) {
+        let value = self.get_register(register);
+        let lsb = value.get_bit(0);
+        let mut new = value.rotate_right(1);
+        if carry {
+            new.set_bit(7, self.get_flag(Flag::C));
+        }
+        self.set_register(register, new);
+        self.set_flag(Flag::Z, new == 0);
+        self.set_flag(Flag::N, false);
+        self.set_flag(Flag::H, false);
+        self.set_flag(Flag::C, lsb);
+    }
 }
