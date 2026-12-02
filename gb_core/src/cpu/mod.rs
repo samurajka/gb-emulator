@@ -43,6 +43,7 @@ pub struct Cpu {
     h: u8,
     l: u8,
     interupts_enabled: bool,
+    halted: bool,
 }
 
 impl Cpu {
@@ -59,6 +60,7 @@ impl Cpu {
             h: 0x00,
             l: 0x00,
             interupts_enabled: true,
+            halted: false,
         }
     }
 
@@ -168,6 +170,10 @@ impl Cpu {
 
     pub fn set_interupt(&mut self, enable: bool) {
         self.interupts_enabled = enable;
+    }
+
+    pub fn set_halted(&mut self, halt: bool) {
+        self.halted = halt;
     }
 
     pub fn fetch(&mut self) -> u8 {
