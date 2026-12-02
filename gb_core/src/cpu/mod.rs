@@ -1,6 +1,7 @@
 pub mod opcodes;
 
 use crate::utils::*;
+use crate::bus::Bus;
 
 #[derive(Copy, Clone, PartialEq)]
 pub enum Register {
@@ -44,6 +45,7 @@ pub struct Cpu {
     l: u8,
     interupts_enabled: bool,
     halted: bool,
+    bus: Bus,
 }
 
 impl Cpu {
@@ -61,6 +63,7 @@ impl Cpu {
             l: 0x4D,
             interupts_enabled: false,
             halted: false,
+            bus: Bus::new(),
         };
 
         cpu.write_ram(0xFF10, 0x80);
@@ -77,7 +80,7 @@ impl Cpu {
         cpu.write_ram(0xFF23, 0xBF);
         cpu.write_ram(0xFF24, 0x77);
         cpu.write_ram(0xFF25, 0xF3);
-        cpu.write_ram(0xFF26, 0xF1); // 0xF0 for SGB
+        cpu.write_ram(0xFF26, 0xF1); // 0xF0 for Super GB
         cpu.write_ram(0xFF40, 0x91);
         cpu.write_ram(0xFF47, 0xFC);
         cpu.write_ram(0xFF48, 0xFF);
@@ -212,11 +215,11 @@ impl Cpu {
     }
 
     pub fn read_ram(&self, address: u16) -> u8 {
-        todo!();
+        self.bus.read_ram(address)
     }
 
     pub fn write_ram(&mut self, address: u16, value: u8) {
-        todo!();
+        self.bus.write_ram(address, value);
     }
 
     pub fn decrement_register_pair(&mut self, rp: RegisterPair) {
