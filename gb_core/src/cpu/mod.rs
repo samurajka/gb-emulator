@@ -383,4 +383,32 @@ impl Cpu {
         self.set_flag(Flag::H, false);
         self.set_flag(Flag::C, lsb);
     }
+
+    pub fn swap_bits(&mut self, register: Register) {
+        let value = self.get_register(register);
+        let low = value & 0xF;
+        let high = (value & 0xF0) >> 4;
+        let result = (low << 4) | high;
+
+        self.set_register(register, result);
+        self.set_flag(Flag::Z, result == 0);
+        self.set_flag(Flag::N, false);
+        self.set_flag(Flag::H, false);
+        self.set_flag(Flag::C, false);
+    }
+
+    pub fn test_bit(&mut self, register: Register, bit: u8) {
+        let byte = self.get_register(register);
+        let value = byte.get_bit(bit);
+
+        self.set_flag(Flag::Z, !value);
+        self.set_flag(Flag::N, false);
+        self.set_flag(Flag::H, true);
+    }
+
+    pub fn write_bit(&mut self, register: Register, bit: u8, set: bool) {
+        let mut byte = self.get_register(register);
+        byte.set_bit(bit, set);
+        self.set_register(register, byte);
+    }
 }
