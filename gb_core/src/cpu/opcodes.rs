@@ -353,7 +353,7 @@ fn ld_26(cpu: &mut Cpu) -> u8 {
 
 // DAA
 fn daa_27(cpu: &mut Cpu) -> u8 {
-    let mut a cpu.get_register(Register::A) as i32;
+    let mut a = cpu.get_register(Register::A) as i32;
 
     if cpu.get_flag(Flag::N) {
         if cpu.get_flag(Flag::H) {
