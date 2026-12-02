@@ -48,20 +48,42 @@ pub struct Cpu {
 
 impl Cpu {
     pub fn new() -> Self {
-        Self {
-            pc: 0x0000,
-            sp: 0x0000,
-            a: 0x00,
+        let mut cpu = Self {
+            pc: 0x0100,
+            sp: 0xFFFE,
+            a: 0x01,
             b: 0x00,
-            c: 0x00,
+            c: 0x13,
             d: 0x00,
-            e: 0x00,
-            f: 0x00,
-            h: 0x00,
-            l: 0x00,
-            interupts_enabled: true,
+            e: 0xD8,
+            f: 0xB0,
+            h: 0x01,
+            l: 0x4D,
+            interupts_enabled: false,
             halted: false,
-        }
+        };
+
+        cpu.write_ram(0xFF10, 0x80);
+        cpu.write_ram(0xFF11, 0xBF);
+        cpu.write_ram(0xFF12, 0xF3);
+        cpu.write_ram(0xFF14, 0xBF);
+        cpu.write_ram(0xFF16, 0x3F);
+        cpu.write_ram(0xFF19, 0xBF);
+        cpu.write_ram(0xFF1A, 0x7F);
+        cpu.write_ram(0xFF1B, 0xFF);
+        cpu.write_ram(0xFF1C, 0x9F);
+        cpu.write_ram(0xFF1E, 0xBF);
+        cpu.write_ram(0xFF20, 0xFF);
+        cpu.write_ram(0xFF23, 0xBF);
+        cpu.write_ram(0xFF24, 0x77);
+        cpu.write_ram(0xFF25, 0xF3);
+        cpu.write_ram(0xFF26, 0xF1); // 0xF0 for SGB
+        cpu.write_ram(0xFF40, 0x91);
+        cpu.write_ram(0xFF47, 0xFC);
+        cpu.write_ram(0xFF48, 0xFF);
+        cpu.write_ram(0xFF49, 0xFF);
+
+        cpu
     }
 
     pub fn get_register(&self, r: Register) -> u8 {
@@ -422,5 +444,10 @@ impl Cpu {
         let mut byte = self.get_register(register);
         byte.set_bit(bit, set);
         self.set_register(register, byte);
+    }
+
+    pub fn tick(&mut self) -> bool {
+        let cycles = if self.halted { 1 } else { opcodes::execute(self) };
+        false
     }
 }
