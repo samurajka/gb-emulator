@@ -357,4 +357,30 @@ impl Cpu {
         self.set_flag(Flag::H, false);
         self.set_flag(Flag::C, lsb);
     }
+
+    pub fn bit_shift_left(&mut self, register: Register) {
+        let value = self.get_register(register);
+        let msb = value.get_bit(7);
+        let result = value.wrapping_shl(1);
+
+        self.set_register(register, result);
+        self.set_flag(Flag::Z, result == 0);
+        self.set_flag(Flag::N, false);
+        self.set_flag(Flag::H, false);
+        self.set_flag(Flag::C, msb);
+    }
+
+    pub fn bit_shift_right(&mut self, register: Register, arithmetic: bool) {
+        let value = self.get_register(register);
+        let lsb = value.get_bit(0);
+        let msb = value.get_bit(7);
+        let mut result = value.wrapping_shr(1);
+        if arithmetic { result.set_bit(7, msb); }
+
+        self.set_register(register, result);
+        self.set_flag(Flag::Z, result == 0);
+        self.set_flag(Flag::N, false);
+        self.set_flag(Flag::H, false);
+        self.set_flag(Flag::C, lsb);
+    }
 }
