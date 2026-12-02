@@ -399,6 +399,15 @@ fn ld_2e(cpu: &mut Cpu) -> u8 {
     2
 }
 
+// CPL
+fn cpl_2f(cpu: &mut Cpu) -> u8 {
+    let a = cpu.get_register(Register::A);
+    cpu.set_register(Register::A, !a);
+    cpu.set_flag(Flag::N, true);
+    cpu.set_flag(Flag::H, true);
+    1
+}
+
 // JR NC, i8
 fn jr_30(cpu: &mut Cpu) -> u8 {
     let offset = cpu.fetch() as i8 as u16;
