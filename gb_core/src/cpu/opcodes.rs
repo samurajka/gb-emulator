@@ -9,7 +9,7 @@ const OPCODES: [fn(&mut Cpu) -> u8; 256] = [
     nop_00, ld_01, ld_02, inc_03, inc_04, dec_05, ld_06, rlca_07, ld_08, add_09, ld_0a, dec_0b, inc_0c, dec_0d, ld_0e, rrca_0f, // 00
     todo, ld_11, ld_12, inc_13, inc_14, dec_15, ld_16, rla_17, jr_18, add_19, ld_1a, dec_1b, inc_1c, dec_1d, ld_1e, rra_1f, // 10
     jr_20, ld_21, ld_22, inc_23, inc_24, dec_25, ld_26, todo, jr_28, add_29, ld_2a, dec_2b, inc_2c, dec_2d, ld_2e, todo, // 20
-    jr_30, ld_31, ld_32, inc_33, inc_34, dec_35, ld_36, todo, jr_38, add_39, ld_3a, dec_3b, inc_3c, dec_3d, ld_3e, todo, // 30
+    jr_30, ld_31, ld_32, inc_33, inc_34, dec_35, ld_36, scf_37, jr_38, add_39, ld_3a, dec_3b, inc_3c, dec_3d, ld_3e, ccf_3f, // 30
     ld_40, ld_41, ld_42, ld_43, ld_44, ld_45, ld_46, ld_47, ld_48, ld_49, ld_4a, ld_4b, ld_4c, ld_4d, ld_4e, ld_4f, // 40
     ld_50, ld_51, ld_52, ld_53, ld_54, ld_55, ld_56, ld_57, ld_58, ld_59, ld_5a, ld_5b, ld_5c, ld_5d, ld_5e, ld_5f, // 50
     ld_60, ld_61, ld_62, ld_63, ld_64, ld_65, ld_66, ld_67, ld_68, ld_69, ld_6a, ld_6b, ld_6c, ld_6d, ld_6e, ld_6f, // 60
@@ -454,6 +454,14 @@ fn ld_36(cpu: &mut Cpu) -> u8 {
     3
 }
 
+// SCF
+fn scf_37(cpu: &mut Cpu) -> u8 {
+    cpu.set_flag(Flag::N, false);
+    cpu.set_flag(Flag::H, false);
+    cpu.set_flag(Flag::C, true);
+    1
+}
+
 // JR C, i8
 fn jr_38(cpu: &mut Cpu) -> u8 {
     let offset = cpu.fetch() as i8 as u16;
@@ -505,6 +513,15 @@ fn ld_3e(cpu: &mut Cpu) -> u8 {
     let value = cpu.fetch();
     cpu.set_register(Register::A, value);
     2
+}
+
+// CCF
+fn ccf_3f(cpu: &mut Cpu) -> u8 {
+    let c = cpu.get_flag(Flag::C);
+    cpu.set_flag(Flag::N, false);
+    cpu.set_flag(Flag::H, false);
+    cpu.set_flag(Flag::C, !c);
+    1
 }
 
 // LD B, B  copy to itself, this instruction does nothing
