@@ -1,13 +1,32 @@
 use gb_core::utils::{SCREEN_WIDTH, SCREEN_HEIGHT};
+use gb_core::cpu::Cpu;
 
 use sdl3::event::{Event, EventType};
 use sdl3::keyboard::Keycode;
 
+use std::thread::sleep;
+use std::time::{Duration, Instant};
+use std::env;
+use std::fs::File;
+use std::io::Read;
+
 const SCALE: u32 = 4;
 const WINDOW_WIDTH: u32 = (SCREEN_WIDTH as u32) * SCALE;
 const WINDOW_HEIGHT: u32 = (SCREEN_HEIGHT as u32) * SCALE;
+const FPS: f64 = 59.73;
 
 fn main() {
+    let args: Vec<_> = env::args().collect();
+    if args.len() == 1 {
+        println!("Usage: cargo run path/to/game");
+        return;
+    }
+
+    let mut gb = Cpu::new();
+    let filename = &args[1];
+    let rom = load_rom(filename);
+    gb.load_rom(&rom);
+
     let sdl_context = sdl3::init().unwrap();
     let video_subsystem = sdl_context.video().unwrap();
     let window = video_subsystem.window("Game Boy emulator", WINDOW_WIDTH, WINDOW_HEIGHT)
@@ -17,6 +36,8 @@ fn main() {
     canvas.present();
 
     let mut events = sdl_context.event_pump().unwrap();
+    let frame_delay = Duration::from_secs_f64(1.0 / FPS);
+    let mut next_frame = Instant::now();
     'gameloop: loop {
         for event in events.poll_iter() {
             match event {
@@ -27,5 +48,21 @@ fn main() {
                 _ => {}
             }
         }
+
+        let now = Instant::now();
+        next_frame += frame_delay;
+        if now < next_frame {
+            sleep(next_frame - now);
+        } else if now - next_frame > Duration::from_millis(100) {
+            next_frame = now;
+        }
     }
+}
+
+fn load_rom(path: &str) -> Vec<u8> {
+    let mut buffer: Vec<u8> = Vec::new();
+
+    let mut f = File::open(path).expect("Error opening ROM file");
+    f.read_to_end(&mut buffer).expect("Error loading ROM");
+    buffer
 }
