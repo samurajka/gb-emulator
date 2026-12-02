@@ -42,6 +42,7 @@ pub struct Cpu {
     f: u8,
     h: u8,
     l: u8,
+    interupts_enabled: bool,
 }
 
 impl Cpu {
@@ -57,6 +58,7 @@ impl Cpu {
             f: 0x00,
             h: 0x00,
             l: 0x00,
+            interupts_enabled: true,
         }
     }
 
@@ -162,6 +164,10 @@ impl Cpu {
                 Flag::C => { self.f &= 0b1110_0000 },
             }
         }
+    }
+
+    pub fn set_interupt(&mut self, enable: bool) {
+        self.interupts_enabled = enable;
     }
 
     pub fn fetch(&mut self) -> u8 {

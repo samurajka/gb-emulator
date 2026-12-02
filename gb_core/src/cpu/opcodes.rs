@@ -1635,6 +1635,14 @@ fn ret_d8(cpu: &mut Cpu) -> u8 {
     }
 }
 
+// RETI
+fn reti_d9(cpu: &mut Cpu) -> u8 {
+    let address = cpu.pop();
+    cpu.set_pc(address);
+    cpu.set_interupt(true);
+    4
+}
+
 // JP C, u16
 fn jp_da(cpu: &mut Cpu) -> u8 {
     let address = cpu.fetch_u16();
@@ -1788,6 +1796,12 @@ fn ld_f2(cpu: &mut Cpu) -> u8 {
     2
 }
 
+// DI
+fn di_f3(cpu: &mut Cpu) -> u8 {
+    cpu.set_interupt(false);
+    1
+}
+
 // PUSH AF
 fn push_f5(cpu: &mut Cpu) -> u8 {
     let value = cpu.get_register_pair(RegisterPair::AF);
@@ -1837,6 +1851,12 @@ fn ld_fa(cpu: &mut Cpu) -> u8 {
     let value = cpu.read_ram(address);
     cpu.set_register(Register::A, value);
     4
+}
+
+// EI
+fn ei_fb(cpu: &mut Cpu) -> u8 {
+    cpu.set_interupt(true);
+    1
 }
 
 // CP A, u8
