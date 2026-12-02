@@ -8,7 +8,7 @@ const OPCODES: [fn(&mut Cpu) -> u8; 256] = [
 //   00      01      02      03      04      05      06    07     08     09    0A     0B      0C      0D     0E     0F
     nop_00, ld_01, ld_02, inc_03, inc_04, dec_05, ld_06, rlca_07, ld_08, add_09, ld_0a, dec_0b, inc_0c, dec_0d, ld_0e, rrca_0f, // 00
     stop_10, ld_11, ld_12, inc_13, inc_14, dec_15, ld_16, rla_17, jr_18, add_19, ld_1a, dec_1b, inc_1c, dec_1d, ld_1e, rra_1f, // 10
-    jr_20, ld_21, ld_22, inc_23, inc_24, dec_25, ld_26, todo, jr_28, add_29, ld_2a, dec_2b, inc_2c, dec_2d, ld_2e, todo, // 20
+    jr_20, ld_21, ld_22, inc_23, inc_24, dec_25, ld_26, daa_27, jr_28, add_29, ld_2a, dec_2b, inc_2c, dec_2d, ld_2e, todo, // 20
     jr_30, ld_31, ld_32, inc_33, inc_34, dec_35, ld_36, scf_37, jr_38, add_39, ld_3a, dec_3b, inc_3c, dec_3d, ld_3e, ccf_3f, // 30
     ld_40, ld_41, ld_42, ld_43, ld_44, ld_45, ld_46, ld_47, ld_48, ld_49, ld_4a, ld_4b, ld_4c, ld_4d, ld_4e, ld_4f, // 40
     ld_50, ld_51, ld_52, ld_53, ld_54, ld_55, ld_56, ld_57, ld_58, ld_59, ld_5a, ld_5b, ld_5c, ld_5d, ld_5e, ld_5f, // 50
@@ -19,9 +19,9 @@ const OPCODES: [fn(&mut Cpu) -> u8; 256] = [
     and_a0, and_a1, and_a2, and_a3, and_a4, and_a5, and_a6, and_a7, xor_a8, xor_a9, xor_aa, xor_ab, xor_ac, xor_ad, xor_ae, xor_af, // A0
     or_b0, or_b1, or_b2, or_b3, or_b4, or_b5, or_b6, or_b7, cp_b8, cp_b9, cp_ba, cp_bb, cp_bc, cp_bd, cp_be, cp_bf, // B0
     ret_c0, pop_c1, jp_c2, jp_c3, call_c4, push_c5, add_c6, rst_c7, ret_c8, ret_c9, jp_ca, prefix_cb, call_cc, call_cd, adc_ce, rst_cf, // C0
-    ret_d0, pop_d1, jp_d2, todo, call_d4, push_d5, sub_d6, rst_d7, ret_d8, todo, jp_da, todo, call_dc, todo, sbc_de, rst_df, // D0
-    ld_e0, pop_e1, ld_e2, todo, todo, push_e5, and_e6, rst_e7, add_e8, jp_e9, ld_ea, todo, todo, todo, xor_ee, rst_ef, // E0
-    ld_f0, pop_f1, ld_f2, todo, todo, push_f5, or_f6, rst_f7, ld_f8, ld_f9, ld_fa, todo, todo, todo, cp_fe, rst_ff, // F0
+    ret_d0, pop_d1, jp_d2, invalid, call_d4, push_d5, sub_d6, rst_d7, ret_d8, todo, jp_da, invalid, call_dc, invalid, sbc_de, rst_df, // D0
+    ld_e0, pop_e1, ld_e2, invalid, invalid, push_e5, and_e6, rst_e7, add_e8, jp_e9, ld_ea, invalid, invalid, invalid, xor_ee, rst_ef, // E0
+    ld_f0, pop_f1, ld_f2, di_f3, invalid, push_f5, or_f6, rst_f7, ld_f8, ld_f9, ld_fa, ei_fb, invalid, invalid, cp_fe, rst_ff, // F0
 ];
 
 fn todo(cpu: &mut Cpu) -> u8 {
@@ -81,6 +81,10 @@ fn execute_cb(cpu: &mut Cpu, op: u8) -> u8 {
          },
     }
     result
+}
+
+fn invalid(_cpu: &mut Cpu) -> u8 {
+    panic!("Invalid instruction code");
 }
 
 // NOP  an instruction that does nothing
@@ -349,6 +353,37 @@ fn ld_26(cpu: &mut Cpu) -> u8 {
     let value = cpu.fetch();
     cpu.set_register(Register::H, value);
     2
+}
+
+// DAA
+fn daa_27(cpu: &mut Cpu) -> u8 {
+    let mut a cpu.get_register(Register::A) as i32;
+
+    if cpu.get_flag(Flag::N) {
+        if cpu.get_flag(Flag::H) {
+            a = (a - 6) & 0xFF;
+        }
+        if cpu.get_flag(Flag::C) {
+            a -= 0x60;
+        }
+    } else {
+        if cpu.get_flag(Flag::H) || (a & 0x0F) > 0x09 {
+            a += 0x06;
+        }
+        if cpu.get_flag(Flag::C) || a > 0x9F {
+            a += 0x60;
+        }
+    }
+
+    if (a & 0x100) == 0x100 {
+        cpu.set_flag(Flag::C, true);
+    }
+    a &= 0xFF;
+    cpu.set_register(Register::A, a as u8);
+    cpu.set_flag(Flag::Z, a == 0);
+    cpu.set_flag(Flag::H, false);
+
+    1
 }
 
 // JR Z, i8
