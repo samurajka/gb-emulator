@@ -6,3 +6,7 @@ gb_core/Cargo.lock
 
 wasm/target
 wasm/Cargo.lock
+wasm/pkg
+
+web/wasm_bg.wasm
+web/wasm.js
