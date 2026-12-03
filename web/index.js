@@ -1,3 +1,5 @@
+import init, * as wasm from "./wasm.js"
+
 const SCALE = 4
 const WIDTH = 160
 const HEIGHT = 144
@@ -11,6 +13,9 @@ ctx.fillStyle = "#FFFFFF"
 ctx.fillRect(0,0, canvas.width, canvas.height)
 
 async function run() {
+    await init()
+    let gb = new wasm.GB()
+
     document.getElementById("fileinput").addEventListener("change", function(e) {
         let file = e.target.files[0]
         if (!file) {
@@ -22,7 +27,7 @@ async function run() {
         fr.onload = function (fre) {
             let buffer = fre.result
             const rom = new Uint8Array(buffer)
-            // todo load rom
+            gb.load_rom(rom)
         }
 
         fr.readAsArrayBuffer(file)
