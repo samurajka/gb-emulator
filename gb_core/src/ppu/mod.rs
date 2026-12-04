@@ -14,15 +14,18 @@ const TILE_MAP_END: u16 = 0x9FFF;
 
 const BYTES_PER_TILE: u16 = 16;
 const NUM_TILES: usize = 384;
+const TILE_MAP_SIZE: usize = (TILE_MAP_END - TILE_MAP_START + 1) as usize;
 
 pub struct Ppu {
     tiles: [Tile; NUM_TILES],
+    maps: [u8; TILE_MAP_SIZE],
 }
 
 impl Ppu {
     pub fn new() -> Self {
         Self {
             tiles: [Tile::new(); NUM_TILES],
+            maps: [0; TILE_MAP_SIZE],
         }
     }
 
@@ -35,7 +38,8 @@ impl Ppu {
                 self.tiles[tile_index as usize].read_u8(offset)
             },
             TILE_MAP_START..=TILE_MAP_END => {
-                todo!()
+                let relative_address = address - TILE_MAP_START;
+                self.maps[relative_address as usize]
             },
             _ => { unreachable!() }
         }
@@ -50,7 +54,8 @@ impl Ppu {
                 self.tiles[tile_index as usize].write_u8(offset, value);
             },
             TILE_MAP_START..=TILE_MAP_END => {
-
+                let relative_address = address - TILE_MAP_START;
+                self.maps[relative_address as usize] = value;
             },
             _ => { unreachable!() }
         }
