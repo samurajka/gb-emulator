@@ -1,5 +1,5 @@
 use crate::cart::{Cart, ROM_START, ROM_END};
-use crate::ppu::{Ppu, VRAM_START, VRAM_END};
+use crate::ppu::{Ppu, VRAM_START, VRAM_END, PpuUpdateResult};
 
 pub struct Bus {
     ram: [u8; 0x6000],
@@ -48,5 +48,9 @@ impl Bus {
 
     pub fn load_rom(&mut self, data: &[u8]) {
         self.rom.load_cart(data);
+    }
+
+    pub fn update_ppu(&mut self, cycles: u8) -> PpuUpdateResult {
+        return self.ppu.update(cycles)
     }
 }

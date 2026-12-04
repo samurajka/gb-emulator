@@ -1,6 +1,8 @@
 mod tile;
+pub mod modes;
 
 use std::mem::offset_of;
+use modes::{Lcd, LcdMode, LcdResult};
 
 use tile::Tile;
 
@@ -19,6 +21,11 @@ const TILE_MAP_SIZE: usize = (TILE_MAP_END - TILE_MAP_START + 1) as usize;
 pub struct Ppu {
     tiles: [Tile; NUM_TILES],
     maps: [u8; TILE_MAP_SIZE],
+    lcd: Lcd,
+}
+
+pub struct PpuUpdateResult {
+    pub lcd_result: LcdResult,
 }
 
 impl Ppu {
@@ -26,6 +33,7 @@ impl Ppu {
         Self {
             tiles: [Tile::new(); NUM_TILES],
             maps: [0; TILE_MAP_SIZE],
+            lcd: Lcd::new(),
         }
     }
 
@@ -59,5 +67,10 @@ impl Ppu {
             },
             _ => { unreachable!() }
         }
+    }
+
+    pub fn update(&mut self, cycles: u8) -> PpuUpdateResult {
+        let lcd_result = self.lcd.step(cycles);
+        PpuUpdateResult { lcd_result }
     }
 }
