@@ -1,7 +1,11 @@
 pub mod opcodes;
 
-use crate::utils::*;
+use crate::{ppu, utils::*};
 use crate::bus::Bus;
+use crate::ppu::modes::LcdResult;
+
+const IF: u16 = 0xFF0F; // Interupt flag memory address
+const IE: u16 = 0xFFFF; // Interupt enabled memory address
 
 #[derive(Copy, Clone, PartialEq)]
 pub enum Register {
@@ -31,6 +35,35 @@ pub enum Flag {
     H,
     C,
 }
+
+#[derive(Copy, Clone)]
+pub enum Interrupts {
+    Vblank,
+    Stat,
+    Timer,
+    Serial,
+    Joypad,
+}
+
+impl Interrupts {
+    pub fn get_vector(&self) -> u16 {
+        match *self {
+            Interrupts::Vblank => { 0x0040 },
+            Interrupts::Stat => { 0x0048 },
+            Interrupts::Timer => { 0x0050 },
+            Interrupts::Serial => { 0x0058 },
+            Interrupts::Joypad => { 0x0060 },
+        }
+    }
+}
+
+const INTERUPT_PRIORITIES: [Interrupts; 5] = [
+    Interrupts::Vblank,
+    Interrupts::Stat,
+    Interrupts:: Timer,
+    Interrupts::Serial,
+    Interrupts::Joypad,
+];
 
 pub struct Cpu {
     pc: u16, // program counter
@@ -450,12 +483,63 @@ impl Cpu {
     }
 
     pub fn tick(&mut self) -> bool {
+        let mut draw_time = false;
         let cycles = if self.halted { 1 } else { opcodes::execute(self) };
-        false
+        let ppu_result = self.bus.update_ppu(cycles);
+        match ppu_result.lcd_result {
+            LcdResult::RenderFrame => {
+                self.enable_interupt_type(Interrupts::Vblank, true);
+                draw_time = true;
+            },
+            _ => {},
+        }
+        draw_time
     }
 
     pub fn load_rom(&mut self, rom: &[u8]) {
         unimplemented!();
         // bus.load_rom
+    }
+
+    fn check_for_interupts(&mut self) -> Option<Interrupts> {
+        if !self.interupts_enabled && !self.halted {
+            return None;
+        }
+
+        let if_value = self.read_ram(IF);
+        let ie_value = self.read_ram(IE);
+        let interupt_flags = if_value & ie_value;
+        for (i, interupt) in INTERUPT_PRIORITIES.iter().enumerate() {
+            if interupt_flags.get_bit(i as u8) {
+                return Some(*interupt);
+            }
+        }
+        None
+    }
+
+    fn enable_interupt_type(&mut self, interupt: Interrupts, enable: bool) {
+        let mut if_value = self.read_ram(IF);
+        match interupt {
+            Interrupts::Vblank => { if_value.set_bit(0, enable) },
+            Interrupts::Stat => { if_value.set_bit(1, enable) },
+            Interrupts::Timer => { if_value.set_bit(2, enable) },
+            Interrupts::Serial => { if_value.set_bit(3, enable) },
+            Interrupts::Joypad => { if_value.set_bit(4, enable) },
+        }
+        self.write_ram(IF, if_value);
+    }
+
+    fn trigger_interupt(&mut self, interupt: Interrupts) {
+        self.halted = false;
+
+        if self.interupts_enabled {
+            self.interupts_enabled = false;
+
+            let vector = interupt.get_vector();
+            self.push(self.pc);
+            self.set_pc(vector);
+
+            self.enable_interupt_type(interupt, false);
+        }
     }
 }
