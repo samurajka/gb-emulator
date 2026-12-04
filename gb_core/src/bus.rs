@@ -1,15 +1,18 @@
 use crate::cart::{Cart, ROM_START, ROM_END};
+use crate::ppu::{Ppu, VRAM_START, VRAM_END};
 
 pub struct Bus {
-    ram: [u8; 0x8000],
+    ram: [u8; 0x6000],
     rom: Cart,
+    ppu: Ppu,
 }
 
 impl Bus {
     pub fn new() -> Self {
         Self {
-            ram: [0; 0x8000],
+            ram: [0; 0x6000],
             rom: Cart::new(),
+            ppu: Ppu::new(),
         }
     }
 
@@ -18,8 +21,11 @@ impl Bus {
             ROM_START..=ROM_END => {
                 self.rom.read_cart(address)
             },
+            VRAM_START..=VRAM_END => {
+                self.ppu.read_vram(address)
+            },
             _ => {
-                let offset = address - ROM_END - 1;
+                let offset = address - VRAM_END - 1;
                 self.ram[offset as usize]
             }
         }
@@ -30,8 +36,11 @@ impl Bus {
             ROM_START..=ROM_END => {
                 self.rom.write_cart(address, value);
             },
+            VRAM_START..=VRAM_END => {
+                self.ppu.write_vram(address, value);
+            },
             _ => {
-                let offset = address - ROM_END - 1;
+                let offset = address - VRAM_END - 1;
                 self.ram[offset as usize] = value;
             }
         }
