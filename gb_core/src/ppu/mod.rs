@@ -3,11 +3,14 @@ pub mod modes;
 
 use std::mem::offset_of;
 use modes::{Lcd, LcdMode, LcdResult};
+use crate::utils::{self, BitOperations};
 
 use tile::Tile;
 
 pub const VRAM_START: u16 = 0x8000;
 pub const VRAM_END: u16 = 0x9FFF;
+pub const LCD_REG_START: u16 = 0xFF40;
+pub const LCD_REG_STOP: u16 = 0xFF4B;
 
 const TILE_SET_START: u16 = 0x8000;
 const TILE_SET_END: u16 = 0x97FF;
@@ -17,10 +20,23 @@ const TILE_MAP_END: u16 = 0x9FFF;
 const BYTES_PER_TILE: u16 = 16;
 const NUM_TILES: usize = 384;
 const TILE_MAP_SIZE: usize = (TILE_MAP_END - TILE_MAP_START + 1) as usize;
+const LCD_REG_SIZE: usize = (LCD_REG_STOP - LCD_REG_START + 1) as usize;
+
+const LCDC: u16 = 0xFF40;
+
+const LCDC_LCD_ENABLED_BIT: u8 =    7;
+const LCDC_WINDOW_MAP_BIT: u8 =       6;
+const LCDC_WINDOW_ENABLED_BIT: u8 =   5;
+const LCDC_BG_WINDOW_TILE_BIT: u8 =   4;
+const LCDC_BG_MAP_BIT: u8 =         3;
+const LCDC_SPR_SIZE_BIT: u8 =       2;
+const LCDC_SPR_ENABLED_BIT: u8 =    1;
+const LCDC_BG_WINDOW_ENABLED_BIT: u8 =0;
 
 pub struct Ppu {
     tiles: [Tile; NUM_TILES],
     maps: [u8; TILE_MAP_SIZE],
+    lcd_regs: [u8; LCD_REG_SIZE],
     lcd: Lcd,
 }
 
@@ -33,6 +49,7 @@ impl Ppu {
         Self {
             tiles: [Tile::new(); NUM_TILES],
             maps: [0; TILE_MAP_SIZE],
+            lcd_regs: [0; LCD_REG_SIZE],
             lcd: Lcd::new(),
         }
     }
@@ -69,8 +86,58 @@ impl Ppu {
         }
     }
 
+    pub fn read_lcd_reg(&self, address: u16) -> u8 {
+        let relative_address = address - LCD_REG_START;
+        self.lcd_regs[relative_address as usize]
+    }
+
+    pub fn write_lcd_reg(&mut self, address: u16, value: u8){
+        let relative_address = address - LCD_REG_START;
+        self.lcd_regs[relative_address as usize] = value;
+    }
+
     pub fn update(&mut self, cycles: u8) -> PpuUpdateResult {
         let lcd_result = self.lcd.step(cycles);
         PpuUpdateResult { lcd_result }
+    }
+
+    fn is_lcd_enabled(&self) -> bool {
+        let lcdc = self.read_lcd_reg(LCDC);
+        lcdc.get_bit(LCDC_LCD_ENABLED_BIT)
+    }
+
+    fn get_wndw_tile_map_index(&self) -> u8 {
+        let lcdc = self.read_lcd_reg(LCDC);
+        if lcdc.get_bit(LCDC_WINDOW_MAP_BIT) { 1 } else { 0 }
+    }
+
+    fn get_bg_wndw_tile_set_index(&self) -> u8 {
+        let lcdc = self.read_lcd_reg(LCDC);
+        if lcdc.get_bit(LCDC_BG_WINDOW_TILE_BIT) { 1 } else { 0 }
+    }
+
+    fn get_bg_tile_map_index(&self) -> u8 {
+        let lcdc = self.read_lcd_reg(LCDC);
+        if lcdc.get_bit(LCDC_BG_MAP_BIT) { 1 } else { 0 }
+    }
+
+    fn are_sprites_8x16(&self) -> bool {
+        let lcdc = self.read_lcd_reg(LCDC);
+        lcdc.get_bit(LCDC_SPR_SIZE_BIT)
+    }
+
+    fn is_sprite_layer_displayed(&self) -> bool {
+        let lcdc = self.read_lcd_reg(LCDC);
+        lcdc.get_bit(LCDC_SPR_ENABLED_BIT)
+    }
+
+    fn is_bg_layer_displayed(&self) -> bool {
+        let lcdc = self.read_lcd_reg(LCDC);
+        lcdc.get_bit(LCDC_BG_WINDOW_ENABLED_BIT)
+    }    
+
+    fn is_window_layer_displayed(&self) -> bool {
+        let lcdc = self.read_lcd_reg(LCDC);
+        lcdc.get_bit(LCDC_BG_WINDOW_ENABLED_BIT) && lcdc.get_bit(LCDC_WINDOW_ENABLED_BIT)
     }
 }
