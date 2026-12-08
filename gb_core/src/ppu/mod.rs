@@ -33,6 +33,16 @@ const LCDC_SPR_SIZE_BIT: u8 =       2;
 const LCDC_SPR_ENABLED_BIT: u8 =    1;
 const LCDC_BG_WINDOW_ENABLED_BIT: u8 =0;
 
+const LY: u16 = 0xFF44;
+const LYC: u16 = 0xFF45;
+const STAT: u16 = 0xFF41;
+
+const STAT_LY_LYC_INTERUPT_BIT: u8 = 6;
+const STAT_OAM_INTERUPT_BIT: u8 = 5;
+const STAT_VBLANK_INTERUPT_BIT: u8 = 4;
+const STAT_HBLANK_INTERUPT_BIT: u8 = 3;
+const STAT_LY_EQ_LYC_BIT: u8 = 2;
+
 pub struct Ppu {
     tiles: [Tile; NUM_TILES],
     maps: [u8; TILE_MAP_SIZE],
@@ -42,6 +52,7 @@ pub struct Ppu {
 
 pub struct PpuUpdateResult {
     pub lcd_result: LcdResult,
+    pub interupt: bool,
 }
 
 impl Ppu {
@@ -97,8 +108,41 @@ impl Ppu {
     }
 
     pub fn update(&mut self, cycles: u8) -> PpuUpdateResult {
+        let old_mode = self.lcd.get_mode();
+        let old_line = self.lcd.get_line();
         let lcd_result = self.lcd.step(cycles);
-        PpuUpdateResult { lcd_result }
+        let mut stat = self.read_lcd_reg(STAT);
+        let mut interupt = false;
+
+        let scanline = self.lcd.get_line();
+        if old_line != scanline {
+            let lyc = self.read_lcd_reg(LYC);
+            stat.set_bit(STAT_LY_EQ_LYC_BIT, scanline == lyc);
+            interupt = (scanline == lyc) && stat.get_bit(STAT_LY_LYC_INTERUPT_BIT);
+            self.write_lcd_reg(LY, scanline);
+        }
+        
+        let mode = self.lcd.get_mode();
+        if old_mode != mode {
+            match mode {
+                LcdMode::HBLANK => {
+                    interupt |= stat.get_bit(STAT_HBLANK_INTERUPT_BIT);
+                },
+                LcdMode::VBLANK => {
+                    interupt |= stat.get_bit(STAT_VBLANK_INTERUPT_BIT);
+                },
+                LcdMode::OAMRead => {
+                    interupt |= stat.get_bit(STAT_OAM_INTERUPT_BIT);
+                },
+                _ => {},
+            }
+        }
+
+        stat &= 0b1111_1100;
+        stat |= mode.get_idx();
+        self.write_lcd_reg(STAT, stat);
+
+        PpuUpdateResult { lcd_result, interupt }
     }
 
     fn is_lcd_enabled(&self) -> bool {
