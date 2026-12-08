@@ -3,7 +3,7 @@ pub mod modes;
 
 use std::mem::offset_of;
 use modes::{Lcd, LcdMode, LcdResult};
-use crate::utils::{self, BitOperations};
+use crate::utils::{self, BitOperations, Point, unpack_u8};
 
 use tile::Tile;
 
@@ -42,6 +42,16 @@ const STAT_OAM_INTERUPT_BIT: u8 = 5;
 const STAT_VBLANK_INTERUPT_BIT: u8 = 4;
 const STAT_HBLANK_INTERUPT_BIT: u8 = 3;
 const STAT_LY_EQ_LYC_BIT: u8 = 2;
+
+const SCY: u16 = 0xFF42;
+const SCX: u16 = 0xFF43;
+
+const WY: u16 = 0xFF4A;
+const WX: u16 = 0xFF4B;
+
+const BGP: u16 = 0xFF47;
+const OBP0: u16 = 0xFF48;
+const OBP1: u16 = 0xFF49;
 
 pub struct Ppu {
     tiles: [Tile; NUM_TILES],
@@ -183,5 +193,29 @@ impl Ppu {
     fn is_window_layer_displayed(&self) -> bool {
         let lcdc = self.read_lcd_reg(LCDC);
         lcdc.get_bit(LCDC_BG_WINDOW_ENABLED_BIT) && lcdc.get_bit(LCDC_WINDOW_ENABLED_BIT)
+    }
+
+    fn get_viewport_coords(&self) -> Point {
+        let x = self.read_lcd_reg(SCX);
+        let y = self.read_lcd_reg(SCY);
+        Point::new(x, y)
+    }
+
+    fn get_window_coords(&self) -> Point {
+        let x = self.read_lcd_reg(WX);
+        let y = self.read_lcd_reg(WY);
+        Point::new(x.saturating_sub(7), y)
+    }
+
+    fn get_bg_palette(&self) -> [u8; 4] {
+        unpack_u8(self.read_lcd_reg(BGP))
+    }
+
+    fn get_sprite_palette(&self, index: u8) -> [u8; 4] {
+        match index {
+            0 => { unpack_u8(self.read_lcd_reg(OBP0)) },
+            1 => { unpack_u8(self.read_lcd_reg(OBP1)) },
+            _ => { unreachable!() },
+        }
     }
 }
