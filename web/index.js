@@ -4,6 +4,12 @@ const SCALE = 4
 const WIDTH = 160
 const HEIGHT = 144
 
+const FPS = 59.73
+const FRAME_DELAY = 1000 / FPS
+const MAX_LAG = 100
+let next_frame = 0
+let frame_timer = null
+
 let canvas = document.getElementById("canvas")
 canvas.width = WIDTH * SCALE
 canvas.height = HEIGHT * SCALE
@@ -17,6 +23,11 @@ async function run() {
     let gb = new wasm.GB()
 
     document.getElementById("fileinput").addEventListener("change", function(e) {
+        if (frame_timer !== null) {
+            clearTimeout(frame_timer)
+            frame_timer = null
+        }
+
         let file = e.target.files[0]
         if (!file) {
             alert("Failed to read file")
@@ -28,10 +39,41 @@ async function run() {
             let buffer = fre.result
             const rom = new Uint8Array(buffer)
             gb.load_rom(rom)
+
+            next_frame = performance.now()
+
+            mainloop(gb)
         }
 
         fr.readAsArrayBuffer(file)
     }, false)
+}
+
+function mainloop(gb) {
+    while (!gb.tick()) {}
+    draw(gb)
+
+    next_frame += FRAME_DELAY
+    const now = performance.now()
+    let delay = 0
+    if (now < next_frame) {
+        delay = next_frame - now
+    } else if (now - next_frame > MAX_LAG) {
+        next_frame = now
+    }
+
+    frame_timer = setTimeout(() => {
+        mainloop(gb)
+    }, delay)
+}
+
+function draw(gb) {
+    gb.draw_screen()
+    if (SCALE != 1) {
+        let ctx = canvas.getContext('2d')
+        ctx.imageSmoothingEnabled = false
+        ctx.drawImage(canvas, 0, 0, WIDTH, HEIGHT, 0, 0, canvas.width, canvas.height)
+    }
 }
 
 run().catch(console.error)

@@ -189,7 +189,7 @@ impl Ppu {
                     let row = tile.get_row(y);
                     let pixel_y = 8 * ty + (y as usize);
                     for x in 0..8 {
-                        let pixel_x = 8 * tx + 8;
+                        let pixel_x = 8 * tx + x;
                         let cell = row[x];
                         let color_index = palette[cell as usize];
                         let color = GB_PALETTE[color_index as usize];

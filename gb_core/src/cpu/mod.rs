@@ -510,8 +510,7 @@ impl Cpu {
     }
 
     pub fn load_rom(&mut self, rom: &[u8]) {
-        unimplemented!();
-        // bus.load_rom
+        self.bus.load_rom(rom);
     }
 
     fn check_for_interupts(&mut self) -> Option<Interrupts> {

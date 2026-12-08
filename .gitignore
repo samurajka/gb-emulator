@@ -10,3 +10,5 @@ wasm/pkg
 
 web/wasm_bg.wasm
 web/wasm.js
+
+test_roms
