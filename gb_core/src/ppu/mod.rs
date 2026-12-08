@@ -3,7 +3,7 @@ pub mod modes;
 
 use std::mem::offset_of;
 use modes::{Lcd, LcdMode, LcdResult};
-use crate::utils::{self, BitOperations, Point, unpack_u8};
+use crate::utils::{self, BitOperations, DISPLAY_BUFFER, GB_PALETTE, Point, SCREEN_HEIGHT, SCREEN_WIDTH, unpack_u8};
 
 use tile::Tile;
 
@@ -52,6 +52,12 @@ const WX: u16 = 0xFF4B;
 const BGP: u16 = 0xFF47;
 const OBP0: u16 = 0xFF48;
 const OBP1: u16 = 0xFF49;
+
+const NUM_TILE_COLS: usize = SCREEN_WIDTH / 8;
+const NUM_TILE_ROWS: usize = SCREEN_HEIGHT / 8;
+const LAYER_WIDTH: usize = 32;
+
+const TILE_MAP_TABLE_SIZE: usize = TILE_MAP_SIZE / 2;
 
 pub struct Ppu {
     tiles: [Tile; NUM_TILES],
@@ -155,17 +161,59 @@ impl Ppu {
         PpuUpdateResult { lcd_result, interupt }
     }
 
+    pub fn render(&self) -> [u8; DISPLAY_BUFFER] {
+        let mut result = [0xFF; DISPLAY_BUFFER];
+
+        if self.is_bg_layer_displayed() {
+            self.render_bg(&mut result);
+        }
+
+        result
+    }
+
+    fn render_bg(&self, buffer: &mut [u8]) {
+        let map_offset = self.get_bg_tile_map_index() as usize * TILE_MAP_TABLE_SIZE;
+        let palette = self.get_bg_palette();
+        for ty in 0..NUM_TILE_ROWS {
+            for tx in 0..NUM_TILE_COLS {
+                let map_num = ty * LAYER_WIDTH + tx;
+                let tile_index = self.maps[map_offset + map_num] as usize;
+                let adjusted_tile_index = if self.get_bg_window_tile_set_index() == 1 {
+                    tile_index as usize
+                } else {
+                    (256 + tile_index as i8 as isize) as usize
+                };
+                let tile = self.tiles[adjusted_tile_index];
+                
+                for y in 0..8 {
+                    let row = tile.get_row(y);
+                    let pixel_y = 8 * ty + (y as usize);
+                    for x in 0..8 {
+                        let pixel_x = 8 * tx + 8;
+                        let cell = row[x];
+                        let color_index = palette[cell as usize];
+                        let color = GB_PALETTE[color_index as usize];
+                        let buffer_index = 4 * (pixel_y * SCREEN_WIDTH + pixel_x);
+                        for i in 0..4 {
+                            buffer[buffer_index + i] = color[i];
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     fn is_lcd_enabled(&self) -> bool {
         let lcdc = self.read_lcd_reg(LCDC);
         lcdc.get_bit(LCDC_LCD_ENABLED_BIT)
     }
 
-    fn get_wndw_tile_map_index(&self) -> u8 {
+    fn get_window_tile_map_index(&self) -> u8 {
         let lcdc = self.read_lcd_reg(LCDC);
         if lcdc.get_bit(LCDC_WINDOW_MAP_BIT) { 1 } else { 0 }
     }
 
-    fn get_bg_wndw_tile_set_index(&self) -> u8 {
+    fn get_bg_window_tile_set_index(&self) -> u8 {
         let lcdc = self.read_lcd_reg(LCDC);
         if lcdc.get_bit(LCDC_BG_WINDOW_TILE_BIT) { 1 } else { 0 }
     }

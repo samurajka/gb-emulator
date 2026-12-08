@@ -505,6 +505,10 @@ impl Cpu {
         draw_time
     }
 
+    pub fn render(&self) -> [u8; DISPLAY_BUFFER] {
+        self.bus.render()
+    }
+
     pub fn load_rom(&mut self, rom: &[u8]) {
         unimplemented!();
         // bus.load_rom
