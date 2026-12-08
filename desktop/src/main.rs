@@ -1,8 +1,12 @@
-use gb_core::utils::{SCREEN_WIDTH, SCREEN_HEIGHT};
+use gb_core::utils::{DISPLAY_BUFFER, SCREEN_HEIGHT, SCREEN_WIDTH};
 use gb_core::cpu::Cpu;
 
 use sdl3::event::{Event, EventType};
 use sdl3::keyboard::Keycode;
+use sdl3::pixels::Color;
+use sdl3::video::Window;
+use sdl3::render::Canvas;
+use sdl3::rect::Rect;
 
 use std::thread::sleep;
 use std::time::{Duration, Instant};
@@ -49,6 +53,10 @@ fn main() {
             }
         }
 
+        while !gb.tick() {}
+        let frame = gb.render();
+        draw_screen(&frame, &mut canvas);
+
         let now = Instant::now();
         next_frame += frame_delay;
         if now < next_frame {
@@ -65,4 +73,17 @@ fn load_rom(path: &str) -> Vec<u8> {
     let mut f = File::open(path).expect("Error opening ROM file");
     f.read_to_end(&mut buffer).expect("Error loading ROM");
     buffer
+}
+
+fn draw_screen(data: &[u8], canvas: &mut Canvas<Window>) {
+    for i in (0..DISPLAY_BUFFER).step_by(4) {
+        canvas.set_draw_color(Color::RGB(data[i], data[i + 1], data[i + 2]));
+        let pixel = i / 4;
+        let x = (pixel % SCREEN_WIDTH) as u32;
+        let y = (pixel / SCREEN_WIDTH) as u32;
+
+        let rect = Rect::new((x * SCALE) as i32, (y * SCALE) as i32, SCALE, SCALE);
+        canvas.fill_rect(rect).unwrap();
+    }
+    canvas.present();
 }
