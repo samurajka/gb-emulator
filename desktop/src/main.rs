@@ -1,3 +1,7 @@
+mod debug;
+
+use crate::debug::Debugger;
+
 use gb_core::utils::{DISPLAY_BUFFER, SCREEN_HEIGHT, SCREEN_WIDTH};
 use gb_core::cpu::Cpu;
 
@@ -26,6 +30,7 @@ fn main() {
         return;
     }
 
+    let mut gbd = Debugger::new();
     let mut gb = Cpu::new();
     let filename = &args[1];
     let rom = load_rom(filename);
