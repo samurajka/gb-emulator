@@ -36,10 +36,16 @@ impl Debugger {
                     self.debugging = false;
                     return false;
                 },
-                "d" => {
+                "d" | "dbp" | "delete" => {
                     let address = parse_address(words[1]);
                     self.remove_breakpoint(address);
                 },
+                "dis" | "disassemble" => {
+                    self.disassemble(&gb);
+                },
+                "h" | "help" => {
+                    self.print_help();
+                }
                 "l" | "list" => {
                     self.print_breakpoints();
                 },
@@ -118,6 +124,55 @@ impl Debugger {
         output = format!("{}DE: 0x{:04x}\n", output, gb.get_register_pair(RegisterPair::DE));
         output = format!("{}HL: 0x{:04x}\n", output, gb.get_register_pair(RegisterPair::HL));
         println!("{}", output);
+    }
+
+    fn disassemble(&self, gb: &Cpu) {
+        let mut pc = gb.get_pc();
+        for _ in 0..5 {
+            let op = gb.read_ram(pc) as usize;
+            let name = OPCODE_NAMES[op];
+            let len = OPCODE_LENGTH[op] as u16;
+            let mut printout = format!("0x{:04x} | {} |", pc, name);
+            for i in 0..len {
+                let arg = gb.read_ram(pc + i);
+                printout = format!("{} {:02x}", printout, arg);
+            }
+            println!("{}", printout);
+            pc += len;
+        }
+    }
+
+    fn print_help(&self) {
+        let help = "'b/bp/breakpoint XXXX' to add a breakpoint at XXXX address\n\
+                          'c' to continue execution\n\
+                          'd/dbp/delete XXXX' to delete breakpoint at XXXX address\n\
+                          'dis/disassemble' to show disassembly of next 5 instructions\n\
+                          'h/help' to print this message\n\
+                          'l/list' to print list of breakpoints\n\
+                          'n/next' to execute next intruction\n\
+                          'p/ram/print-ram XXXX' to print 16 bytes at address XXXX\n\
+                          'q/quit' to quit debugging\n\
+                          'reg/print-reg' to print register contents\n";
+        println!("{}", help);
+    }
+
+    pub fn print_info(&self){
+        println!("gdb - emulator debugger");
+        println!();
+    }
+
+    pub fn set_debugging(&mut self, debug: bool) {
+        self.debugging = debug;
+    }
+
+    pub fn is_debugging(&self) -> bool {
+        self.debugging
+    }
+
+    pub fn check_breakpoints(&mut self, pc: u16) {
+        if self.breakpoints.contains(&pc) {
+            self.debugging = true;
+        }
     }
 }
 
