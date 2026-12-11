@@ -1,8 +1,10 @@
+use crate::utils::*;
+
 pub const IO_START: u16 = 0xFF00;
-pub const IO_STOP: u16 = 0xFF3F;
+pub const IO_END: u16 = 0xFF3F;
 
 const JOYPAD_ADDRESS: u16 = 0xFF00;
-const IO_SIZE: usize = (IO_STOP - IO_START + 1) as usize;
+const IO_SIZE: usize = (IO_END - IO_START + 1) as usize;
 
 const FACE_SELECT_BIT: u8 = 5;
 const DPAD_SELECT_BIT: u8 = 4;
@@ -44,7 +46,7 @@ impl IO {
     }
 
     pub fn read_u8(&self, address: u16) -> u8 {
-        if address = JOYPAD_ADDRESS {
+        if address == JOYPAD_ADDRESS {
             self.read_joypad()
         } else {
             let relative_address = address - IO_START;
@@ -57,7 +59,7 @@ impl IO {
             return 0;
         }
 
-        let mut result;
+        let mut result = 0;
         if self.dpad_selected {
             for button in DPAD_BUTTONS {
                 let index = button as usize;
@@ -80,7 +82,7 @@ impl IO {
     }
 
     pub fn write_u8(&mut self, address: u16, value: u8) {
-        if address = JOYPAD_ADDRESS {
+        if address == JOYPAD_ADDRESS {
             self.face_selected = !value.get_bit(FACE_SELECT_BIT);
             self.dpad_selected = !value.get_bit(DPAD_SELECT_BIT);
         } else {

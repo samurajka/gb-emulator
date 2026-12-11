@@ -4,10 +4,12 @@ use crate::debug::Debugger;
 
 use gb_core::utils::{DISPLAY_BUFFER, SCREEN_HEIGHT, SCREEN_WIDTH};
 use gb_core::cpu::Cpu;
+use gb_core::io::Button;
 
 use sdl3::event::{Event, EventType};
 use sdl3::keyboard::Keycode;
 use sdl3::pixels::Color;
+use sdl3::sys::keycode;
 use sdl3::video::Window;
 use sdl3::render::Canvas;
 use sdl3::rect::Rect;
@@ -57,6 +59,16 @@ fn main() {
                 },
                 Event::KeyDown { keycode: Some(Keycode::Space), .. } => {
                     gbd.set_debugging(true);
+                },
+                Event::KeyDown { keycode: Some(keycode), .. } => {
+                    if let Some(button) = key2button(keycode) {
+                        gb.press_button(button, true);
+                    }
+                },
+                Event::KeyUp { keycode: Some(keycode), .. } => {
+                    if let Some(button) = key2button(keycode) {
+                        gb.press_button(button, false);
+                    }
                 }
                 _ => {}
             }
@@ -113,5 +125,19 @@ fn tick_until_draw(gb: &mut Cpu, gbd: &mut Debugger) {
         if render {
             break;
         }
+    }
+}
+
+fn key2button(key: Keycode) -> Option<Button> {
+    match key {
+        Keycode::Down =>    { Some(Button::Down) },
+        Keycode::Up =>      { Some(Button::Up) },
+        Keycode::Left =>    { Some(Button::Left) },
+        Keycode::Right =>   { Some(Button::Right) },
+        Keycode::O =>       { Some(Button::Start) },
+        Keycode::P =>       { Some(Button::Select) },
+        Keycode::X =>       { Some(Button::A) },
+        Keycode::Z =>       { Some(Button::B) },
+        _ =>                { None },
     }
 }

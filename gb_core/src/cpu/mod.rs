@@ -3,6 +3,7 @@ pub mod opcodes;
 use crate::{ppu, utils::*};
 use crate::bus::Bus;
 use crate::ppu::modes::LcdResult;
+use crate::io::Button;
 
 const IF: u16 = 0xFF0F; // Interupt flag memory address
 const IE: u16 = 0xFFFF; // Interupt enabled memory address
@@ -553,5 +554,10 @@ impl Cpu {
 
             self.enable_interupt_type(interupt, false);
         }
+    }
+
+    pub fn press_button(&mut self, button: Button, pressed: bool) {
+        self.bus.press_button(button, pressed);
+        self.enable_interupt_type(Interrupts::Joypad, true);
     }
 }
