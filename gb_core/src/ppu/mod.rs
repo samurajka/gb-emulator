@@ -1,14 +1,18 @@
 mod tile;
 pub mod modes;
+mod sprite;
 
 use std::mem::offset_of;
 use modes::{Lcd, LcdMode, LcdResult};
 use crate::utils::{self, BitOperations, DISPLAY_BUFFER, GB_PALETTE, Point, SCREEN_HEIGHT, SCREEN_WIDTH, unpack_u8};
 
 use tile::Tile;
+use sprite::Sprite;
 
 pub const VRAM_START: u16 = 0x8000;
 pub const VRAM_END: u16 = 0x9FFF;
+pub const OAM_START: u16 = 0xFE00;
+pub const OAM_END: u16 = 0xFE9F;
 pub const LCD_REG_START: u16 = 0xFF40;
 pub const LCD_REG_STOP: u16 = 0xFF4B;
 
@@ -17,6 +21,8 @@ const TILE_SET_END: u16 = 0x97FF;
 const TILE_MAP_START: u16 = 0x9800;
 const TILE_MAP_END: u16 = 0x9FFF;
 
+const NUM_OAM_SPRITES: usize = 40;
+const BYTES_PER_SPRITE: u16 = 4;
 const BYTES_PER_TILE: u16 = 16;
 const NUM_TILES: usize = 384;
 const TILE_MAP_SIZE: usize = (TILE_MAP_END - TILE_MAP_START + 1) as usize;
@@ -68,6 +74,7 @@ pub struct Ppu {
     maps: [u8; TILE_MAP_SIZE],
     lcd_regs: [u8; LCD_REG_SIZE],
     lcd: Lcd,
+    oam: [Sprite; NUM_OAM_SPRITES],
 }
 
 pub struct PpuUpdateResult {
@@ -82,6 +89,7 @@ impl Ppu {
             maps: [0; TILE_MAP_SIZE],
             lcd_regs: [0; LCD_REG_SIZE],
             lcd: Lcd::new(),
+            oam: [Sprite::new(); NUM_OAM_SPRITES],
         }
     }
 
@@ -115,6 +123,18 @@ impl Ppu {
             },
             _ => { unreachable!() }
         }
+    }
+
+    pub fn read_oam(&self, address: u16) -> u8 {
+        let relative_address = address - OAM_START;
+        let oam_index = relative_address / BYTES_PER_SPRITE;
+        self.oam[oam_index as usize].read_u8(address)
+    }
+
+    pub fn write_oam(&mut self, address: u16, value: u8) {
+        let relative_address = address - OAM_START;
+        let oam_index = relative_address / BYTES_PER_SPRITE;
+        self.oam[oam_index as usize].write_u8(address, value);
     }
 
     pub fn read_lcd_reg(&self, address: u16) -> u8 {

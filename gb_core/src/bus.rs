@@ -1,7 +1,9 @@
 use crate::cart::{Cart, ROM_START, ROM_END};
-use crate::ppu::{Ppu, VRAM_START, VRAM_END, LCD_REG_START, LCD_REG_STOP, PpuUpdateResult};
+use crate::ppu::{Ppu, VRAM_START, VRAM_END, LCD_REG_START, LCD_REG_STOP, PpuUpdateResult, OAM_START, OAM_END};
 use crate::utils::*;
 use crate::io::{Button, IO, IO_END as IO_END, IO_START};
+
+const OAM_DMA: u16 = 0xFF46;
 
 pub struct Bus {
     ram: [u8; 0x6000],
@@ -28,9 +30,12 @@ impl Bus {
             VRAM_START..=VRAM_END => {
                 self.ppu.read_vram(address)
             },
+            OAM_START..=OAM_END => {
+                self.ppu.read_oam(address)
+            },
             IO_START..=IO_END => {
                 self.io.read_u8(address)
-            }
+            },
             LCD_REG_START..=LCD_REG_STOP => {
                 self.ppu.read_lcd_reg(address)
             },
@@ -49,10 +54,16 @@ impl Bus {
             VRAM_START..=VRAM_END => {
                 self.ppu.write_vram(address, value);
             },
+            OAM_START..=OAM_END => {
+                self.ppu.write_oam(address, value);
+            },
             IO_START..=IO_END => {
                 self.io.write_u8(address, value);
-            }
+            },
             LCD_REG_START..=LCD_REG_STOP => {
+                if address == OAM_DMA {
+                    self.dma_transfer(value);
+                }
                 self.ppu.write_lcd_reg(address, value);
             },
             _ => {
@@ -76,5 +87,13 @@ impl Bus {
 
     pub fn press_button(&mut self, button: Button, pressed: bool) {
         self.io.set_button(button, pressed);
+    }
+
+    fn dma_transfer(&mut self, value: u8) {
+        let source = (value as u16) << 8;
+        for i in 0..0xA0 {
+            let value = self.read_ram(source + 1);
+            self.write_ram(OAM_START + 1, value);
+        }
     }
 }
