@@ -2,9 +2,13 @@ use crate::cart::{Cart, ROM_START, ROM_END};
 use crate::ppu::{Ppu, VRAM_START, VRAM_END, LCD_REG_START, LCD_REG_STOP, PpuUpdateResult, OAM_START, OAM_END};
 use crate::utils::*;
 use crate::io::{Button, IO, IO_END as IO_END, IO_START};
-use crate::wram::{ECHO_END, WRAM, WRAM_END, WRAM_START}
+use crate::wram::{ECHO_END, WRAM, WRAM_END, WRAM_START};
 
 const OAM_DMA: u16 = 0xFF46;
+
+const HRAM_START: u16   = 0xFF80;
+const HRAM_END: u16     = 0xFFFF;
+const HRAM_SIZE: usize  = (HRAM_END - HRAM_START + 1) as usize;
 
 pub struct Bus {
     ram: [u8; 0x6000],
@@ -12,6 +16,7 @@ pub struct Bus {
     ppu: Ppu,
     io: IO,
     wram: WRAM,
+    hram: [u8; HRAM_SIZE],
 }
 
 impl Bus {
@@ -22,6 +27,7 @@ impl Bus {
             ppu: Ppu::new(),
             io: IO::new(),
             wram: WRAM::new(),
+            hram: [0; HRAM_SIZE],
         }
     }
 
@@ -45,6 +51,10 @@ impl Bus {
             LCD_REG_START..=LCD_REG_STOP => {
                 self.ppu.read_lcd_reg(address)
             },
+            HRAM_START..=HRAM_END => {
+                let relative_address = address - HRAM_END;
+                self.hram[relative_address as usize]
+            }
             _ => {
                 let offset = address - VRAM_END - 1;
                 self.ram[offset as usize]
@@ -75,6 +85,10 @@ impl Bus {
                 }
                 self.ppu.write_lcd_reg(address, value);
             },
+            HRAM_START..=HRAM_END => {
+                let relative_address = address - HRAM_START;
+                self.hram[relative_address as usize] = value;
+            }
             _ => {
                 let offset = address - VRAM_END - 1;
                 self.ram[offset as usize] = value;
