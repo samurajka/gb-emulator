@@ -48,12 +48,22 @@ impl IO {
         }
     }
 
+    pub fn update_timer(&mut self, m_cycles: u8) -> bool {
+        self.timer.tick(m_cycles)
+    }
+
     pub fn read_u8(&self, address: u16) -> u8 {
-        if address == JOYPAD_ADDRESS {
-            self.read_joypad()
-        } else {
-            let relative_address = address - IO_START;
-            self.ram[relative_address as usize]
+        match address {
+            DIV..=TAC => {
+                self.timer.read_timer(address)
+            },
+            JOYPAD_ADDRESS => {
+                self.read_joypad()
+            },
+            _ => {
+                let relative_address = address - IO_START;
+                self.ram[relative_address as usize]
+            }
         }
     }
 
@@ -85,12 +95,18 @@ impl IO {
     }
 
     pub fn write_u8(&mut self, address: u16, value: u8) {
-        if address == JOYPAD_ADDRESS {
-            self.face_selected = !value.get_bit(FACE_SELECT_BIT);
-            self.dpad_selected = !value.get_bit(DPAD_SELECT_BIT);
-        } else {
-            let relative_address = address - IO_START;
-            self.ram[relative_address as usize] = value;
+        match address {
+            DIV..=TAC => {
+                self.timer.write_timer(address, value);
+            },
+            JOYPAD_ADDRESS => {
+                self.face_selected = !value.get_bit(FACE_SELECT_BIT);
+                self.dpad_selected = !value.get_bit(DPAD_SELECT_BIT);
+            },
+            _ => {
+                let relative_address = address - IO_START;
+                self.ram[relative_address as usize] = value;
+            }
         }
     }
 }

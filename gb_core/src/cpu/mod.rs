@@ -499,6 +499,11 @@ impl Cpu {
             _ => {},
         }
         
+        let timer_interupt = self.bus.update_timer(cycles);
+        if timer_interupt {
+            self.enable_interupt_type(Interrupts::Timer, true);
+        }
+
         if let Some(interupt) = self.check_for_interupts() {
             self.trigger_interupt(interupt);
         }

@@ -119,4 +119,8 @@ impl Bus {
             self.write_ram(OAM_START + 1, value);
         }
     }
+
+    pub fn update_timer(&mut self, m_cycles: u8) -> bool {
+        self.io.update_timer(m_cycles)
+    }
 }
