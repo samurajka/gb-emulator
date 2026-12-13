@@ -196,6 +196,10 @@ impl Ppu {
             self.render_window(&mut result);
         }
 
+        if self.is_sprite_layer_displayed(){
+            self.render_sprites(&mut result);
+        }
+
         result
     }
 
@@ -262,6 +266,66 @@ impl Ppu {
                 }
             }
         }
+    }
+
+    fn render_sprites(&self, buffer: &mut [u8]){
+        let sprites = self.sort_sprites();
+        let bg_palette = self.get_bg_palette();
+        let is_8x16 = self.are_sprites_8x16();
+        for sprite in sprites {
+            let height = if is_8x16 { 16 } else { 8 };
+            let palette = self.get_sprite_palette(sprite.use_palette1() as u8);
+            let coords = sprite.get_coords();
+            let behind_bg = sprite.get_bg_priority();
+            for y in 0..8 {
+                let y_flipped = sprite.is_y_flipped();
+                let sprite_index = if is_8x16 {
+                    if (y < 8 && !y_flipped) || (8 < y && y_flipped) {
+                        sprite.get_tile_num() & 0xFE
+                    } else {
+                        sprite.get_tile_num() | 0x01
+                    }
+                } else {
+                    sprite.get_tile_num()
+                };
+                let tile = self.tiles[sprite_index as usize];
+                let screen_y = y + coords.1;
+                if screen_y < 0 || screen_y >= SCREEN_HEIGHT as isize {
+                    continue;
+                }
+                let mut data_y = if y_flipped { height - y - 1} else { y };
+                data_y %= 8;
+                let row = tile.get_row(data_y as usize as u8);
+                for x in 0..8 {
+                    let data_x = if sprite.is_x_flipped() { 7 - x } else { x };
+                    let cell = row[data_x as usize];
+                    if cell == 0 {
+                        continue;
+                    }
+                    let screen_x = x + coords.0;
+                    if screen_x < 0 || screen_x >= SCREEN_WIDTH as isize {
+                        continue;
+                    }
+                    let buffer_index = 4 * (screen_y as usize * SCREEN_WIDTH + screen_x as usize);
+                    let current_rgba = &buffer[buffer_index..(buffer_index + 4)];
+                    if behind_bg && current_rgba != GB_PALETTE[bg_palette[0] as usize] {
+                        continue;
+                    }
+                    let color_index = palette[cell as usize];
+                    let color = GB_PALETTE[color_index as usize];
+                    for i in 0..4 {
+                        buffer[buffer_index + i] = color[i];
+                    }
+                }
+            }
+        }
+    }
+
+    fn sort_sprites(&self) -> Vec<Sprite>{
+        let mut sprites = self.oam.to_vec();
+        sprites.reverse();
+        sprites.sort_by(|a, b| b.get_coords().0.cmp(&a.get_coords().0));
+        sprites
     }
 
     fn is_lcd_enabled(&self) -> bool {
