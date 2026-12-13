@@ -2,6 +2,7 @@ use crate::cart::{Cart, ROM_START, ROM_END};
 use crate::ppu::{Ppu, VRAM_START, VRAM_END, LCD_REG_START, LCD_REG_STOP, PpuUpdateResult, OAM_START, OAM_END};
 use crate::utils::*;
 use crate::io::{Button, IO, IO_END as IO_END, IO_START};
+use crate::wram::{ECHO_END, WRAM, WRAM_END, WRAM_START}
 
 const OAM_DMA: u16 = 0xFF46;
 
@@ -10,6 +11,7 @@ pub struct Bus {
     rom: Cart,
     ppu: Ppu,
     io: IO,
+    wram: WRAM,
 }
 
 impl Bus {
@@ -19,6 +21,7 @@ impl Bus {
             rom: Cart::new(),
             ppu: Ppu::new(),
             io: IO::new(),
+            wram: WRAM::new(),
         }
     }
 
@@ -30,6 +33,9 @@ impl Bus {
             VRAM_START..=VRAM_END => {
                 self.ppu.read_vram(address)
             },
+            WRAM_START..=ECHO_END => {
+                self.wram.read_u8(address)
+            }
             OAM_START..=OAM_END => {
                 self.ppu.read_oam(address)
             },
@@ -54,6 +60,9 @@ impl Bus {
             VRAM_START..=VRAM_END => {
                 self.ppu.write_vram(address, value);
             },
+            WRAM_START..=ECHO_END => {
+                self.write_ram(address, value);
+            }
             OAM_START..=OAM_END => {
                 self.ppu.write_oam(address, value);
             },
