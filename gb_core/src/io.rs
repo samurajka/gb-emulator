@@ -1,4 +1,5 @@
 use crate::utils::*;
+use crate::timer::*;
 
 pub const IO_START: u16 = 0xFF00;
 pub const IO_END: u16 = 0xFF3F;
@@ -33,6 +34,7 @@ pub struct IO {
     dpad_selected: bool,
     face_selected: bool,
     ram: [u8; IO_SIZE],
+    timer: Timer,
 }
 
 impl IO {
@@ -42,6 +44,7 @@ impl IO {
             dpad_selected: false,
             face_selected: false,
             ram: [0; IO_SIZE],
+            timer: Timer::new(),
         }
     }
 
