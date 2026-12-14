@@ -72,7 +72,7 @@ impl Bus {
                 self.ppu.write_vram(address, value);
             },
             WRAM_START..=ECHO_END => {
-                self.write_ram(address, value);
+                self.wram.write_u8(address, value);
             }
             OAM_START..=OAM_END => {
                 self.ppu.write_oam(address, value);
@@ -117,8 +117,8 @@ impl Bus {
     fn dma_transfer(&mut self, value: u8) {
         let source = (value as u16) << 8;
         for i in 0..0xA0 {
-            let value = self.read_ram(source + 1);
-            self.write_ram(OAM_START + 1, value);
+            let value = self.read_ram(source + i);
+            self.write_ram(OAM_START + i, value);
         }
     }
 

@@ -11,7 +11,9 @@ pub struct WRAM{
 
 impl WRAM{
     pub fn new() -> Self {
-        Self { wram: [0; WRAM_SIZE] }
+        Self { 
+            wram: [0; WRAM_SIZE],
+        }
     }
 
     pub fn read_u8(&self, address: u16) -> u8 {
