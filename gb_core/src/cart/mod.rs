@@ -6,7 +6,20 @@ pub const ROM_END: u16 = 0x7FFF;
 pub const TITLE_START: usize = 0x0134;
 pub const TITLE_END: usize = 0x0142;
 
+pub const EXTERNAL_RAM_START: u16 = 0xA000;
+pub const EXTERNAL_RAM_END: u16 = 0xBFFF;
+
 const CART_TYPE_ADDRESS: usize = 0x0147;
+const RAM_SIZE_ADDRESS: usize = 0x0149;
+
+const RAM_SIZES: [usize; 6] = [
+    0,
+    2,
+    8,
+    32,
+    128,
+    64
+];
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum MBC {
@@ -20,6 +33,7 @@ pub enum MBC {
 
 pub struct Cart {
     rom: Vec<u8>,
+    ram: Vec<u8>,
     mbc: MBC,
 }
 
@@ -27,6 +41,7 @@ impl Cart {
     pub fn new() -> Self {
         Self {
             rom: Vec::new(),
+            ram: Vec::new(),
             mbc: MBC::NONE,
         }
     }
@@ -43,9 +58,22 @@ impl Cart {
         }
     }
 
+    fn init_external_ram(&mut self) {
+        let mut ram_size_index = self.rom[RAM_SIZE_ADDRESS] as usize;
+
+        // some headers dont have correct information on this size
+        if self.has_external_ram() && ram_size_index == 0 {
+            ram_size_index = 1;
+        }
+
+        let ram_size = RAM_SIZES[ram_size_index] * 1024;
+        self.ram = vec![0; ram_size];
+    }
+
     pub fn load_cart(&mut self, rom: &[u8]) {
         self.rom = rom.to_vec();
         self.mbc = self.get_mbc();
+        self.init_external_ram();
     }
 
     pub fn read_cart(&self, address: u16) -> u8 {
@@ -55,6 +83,16 @@ impl Cart {
 
     pub fn write_cart(&mut self, address: u16, value: u8) {
         
+    }
+
+    pub fn read_ram(&self, address: u16) -> u8 {
+        let relative_address = address - EXTERNAL_RAM_START;
+        self.ram[relative_address as usize]
+    }
+
+    pub fn write_ram(&mut self, address: u16, value: u8) {
+        let relative_address = address - EXTERNAL_RAM_START;
+        self.ram[relative_address as usize] = value;
     }
 
     pub fn get_title(&self) -> &str {

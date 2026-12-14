@@ -1,4 +1,4 @@
-use crate::cart::{Cart, ROM_START, ROM_END};
+use crate::cart::{Cart, EXTERNAL_RAM_END, EXTERNAL_RAM_START, ROM_END, ROM_START};
 use crate::ppu::{Ppu, VRAM_START, VRAM_END, LCD_REG_START, LCD_REG_STOP, PpuUpdateResult, OAM_START, OAM_END};
 use crate::utils::*;
 use crate::io::{Button, IO, IO_END as IO_END, IO_START};
@@ -39,9 +39,12 @@ impl Bus {
             VRAM_START..=VRAM_END => {
                 self.ppu.read_vram(address)
             },
+            EXTERNAL_RAM_START..=EXTERNAL_RAM_END => {
+                self.rom.read_ram(address)
+            },
             WRAM_START..=ECHO_END => {
                 self.wram.read_u8(address)
-            }
+            },
             OAM_START..=OAM_END => {
                 self.ppu.read_oam(address)
             },
@@ -54,7 +57,7 @@ impl Bus {
             HRAM_START..=HRAM_END => {
                 let relative_address = address - HRAM_START;
                 self.hram[relative_address as usize]
-            }
+            },
             _ => {
                 //let offset = address - VRAM_END - 1;
                 //self.ram[offset as usize]
@@ -71,9 +74,12 @@ impl Bus {
             VRAM_START..=VRAM_END => {
                 self.ppu.write_vram(address, value);
             },
+            EXTERNAL_RAM_START..=EXTERNAL_RAM_END => {
+                self.rom.write_cart(address, value);
+            },
             WRAM_START..=ECHO_END => {
                 self.wram.write_u8(address, value);
-            }
+            },
             OAM_START..=OAM_END => {
                 self.ppu.write_oam(address, value);
             },
@@ -89,7 +95,7 @@ impl Bus {
             HRAM_START..=HRAM_END => {
                 let relative_address = address - HRAM_START;
                 self.hram[relative_address as usize] = value;
-            }
+            },
             _ => {
                 //let offset = address - VRAM_END - 1;
                 //self.ram[offset as usize] = value;
