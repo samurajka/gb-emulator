@@ -11,7 +11,7 @@ const HRAM_END: u16     = 0xFFFF;
 const HRAM_SIZE: usize  = (HRAM_END - HRAM_START + 1) as usize;
 
 pub struct Bus {
-    ram: [u8; 0x6000],
+    //ram: [u8; 0x6000],
     rom: Cart,
     ppu: Ppu,
     io: IO,
@@ -22,7 +22,7 @@ pub struct Bus {
 impl Bus {
     pub fn new() -> Self {
         Self {
-            ram: [0; 0x6000],
+            //ram: [0; 0x6000],
             rom: Cart::new(),
             ppu: Ppu::new(),
             io: IO::new(),
@@ -52,12 +52,13 @@ impl Bus {
                 self.ppu.read_lcd_reg(address)
             },
             HRAM_START..=HRAM_END => {
-                let relative_address = address - HRAM_END;
+                let relative_address = address - HRAM_START;
                 self.hram[relative_address as usize]
             }
             _ => {
-                let offset = address - VRAM_END - 1;
-                self.ram[offset as usize]
+                //let offset = address - VRAM_END - 1;
+                //self.ram[offset as usize]
+                unreachable!()
             }
         }
     }
@@ -90,8 +91,9 @@ impl Bus {
                 self.hram[relative_address as usize] = value;
             }
             _ => {
-                let offset = address - VRAM_END - 1;
-                self.ram[offset as usize] = value;
+                //let offset = address - VRAM_END - 1;
+                //self.ram[offset as usize] = value;
+                unreachable!()
             }
         }
     }
@@ -122,5 +124,9 @@ impl Bus {
 
     pub fn update_timer(&mut self, m_cycles: u8) -> bool {
         self.io.update_timer(m_cycles)
+    }
+
+    pub fn get_title(&self) -> &str {
+        self.rom.get_title()
     }
 }

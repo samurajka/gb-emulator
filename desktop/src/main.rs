@@ -38,10 +38,12 @@ fn main() {
     let filename = &args[1];
     let rom = load_rom(filename);
     gb.load_rom(&rom);
+    let title= format!("Emulating: {}", gb.get_title());
+    let title = title.as_str();
 
     let sdl_context = sdl3::init().unwrap();
     let video_subsystem = sdl_context.video().unwrap();
-    let window = video_subsystem.window("Game Boy emulator", WINDOW_WIDTH, WINDOW_HEIGHT)
+    let window = video_subsystem.window(title, WINDOW_WIDTH, WINDOW_HEIGHT)
         .position_centered().opengl().build().unwrap();
     let mut canvas = window.into_canvas();
     canvas.clear();

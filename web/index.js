@@ -47,6 +47,8 @@ async function run() {
             let buffer = fre.result
             const rom = new Uint8Array(buffer)
             gb.load_rom(rom)
+            let title = gb.get_title()
+            document.title = title
 
             next_frame = performance.now()
 
