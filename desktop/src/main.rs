@@ -20,13 +20,26 @@ use std::env;
 use std::fs::File;
 use std::io::Read;
 use std::process::exit;
+use std::thread;
 
 const SCALE: u32 = 4;
 const WINDOW_WIDTH: u32 = (SCREEN_WIDTH as u32) * SCALE;
 const WINDOW_HEIGHT: u32 = (SCREEN_HEIGHT as u32) * SCALE;
 const FPS: f64 = 59.73;
 
-fn main() {
+fn main(){
+    let builder = thread::Builder::new()
+        .name("emulator".into())
+        .stack_size(32 * 1024 * 1024);
+
+    let handler = builder.spawn(|| {
+        main_thread()
+    }).unwrap();
+
+    handler.join().unwrap();
+}
+
+fn main_thread() {
     let args: Vec<_> = env::args().collect();
     if args.len() == 1 {
         println!("Usage: cargo run path/to/game");
@@ -40,7 +53,7 @@ fn main() {
     gb.load_rom(&rom);
     let title= format!("Emulating: {}", gb.get_title());
     let title = title.as_str();
-
+    
     let sdl_context = sdl3::init().unwrap();
     let video_subsystem = sdl_context.video().unwrap();
     let window = video_subsystem.window(title, WINDOW_WIDTH, WINDOW_HEIGHT)
