@@ -12,6 +12,18 @@ pub const EXTERNAL_RAM_END: u16 = 0xBFFF;
 const CART_TYPE_ADDRESS: usize = 0x0147;
 const RAM_SIZE_ADDRESS: usize = 0x0149;
 
+const ROM_BANK_SIZE: usize = 0x4000;
+const RAM_BANK_SIZE: usize = 0x2000;
+
+const RAM_ENABLE_START: u16     = 0x0000;
+const RAM_ENABLE_END: u16       = 0x1FFF;
+const ROM_BANK_NUM_START: u16   = 0x2000;
+const ROM_BANK_NUM_END: u16     = 0x3FFF;
+const RAM_BANK_NUM_START: u16   = 0x4000;
+const RAM_BANK_NUM_END: u16     = 0x5FFF;
+const ROM_RAM_MODE_START: u16   = 0x6000;
+const ROM_RAM_MODE_END: u16     = 0x7FFF;
+
 const RAM_SIZES: [usize; 6] = [
     0,
     2,
@@ -34,7 +46,11 @@ pub enum MBC {
 pub struct Cart {
     rom: Vec<u8>,
     ram: Vec<u8>,
+    rom_bank: u16,
+    ram_bank: u8,
     mbc: MBC,
+    rom_mode: bool,
+    ram_enabled: bool,
 }
 
 impl Cart {
@@ -42,7 +58,11 @@ impl Cart {
         Self {
             rom: Vec::new(),
             ram: Vec::new(),
+            rom_bank: 1,
+            ram_bank: 0,
             mbc: MBC::NONE,
+            rom_mode: true,
+            ram_enabled: false,
         }
     }
 
@@ -77,22 +97,83 @@ impl Cart {
     }
 
     pub fn read_cart(&self, address: u16) -> u8 {
-        // todo bank swithicng
-        self.rom[address as usize]
+        if (address as usize) < ROM_BANK_SIZE {
+            self.rom[address as usize]
+        } else {
+            let relative_address = (address as usize) - ROM_BANK_SIZE;
+            let bank_address = (self.rom_bank as usize) * ROM_BANK_SIZE + relative_address;
+            self.rom[bank_address]
+        }
     }
 
     pub fn write_cart(&mut self, address: u16, value: u8) {
-        
+            match self.mbc {
+                MBC::NONE => {},
+                MBC::MBC1 => { self.mbc1_write_rom(address, value); },
+                _ => unimplemented!()
+            }
+    }
+
+    fn mbc1_write_rom(&mut self, address: u16, value: u8) {
+        match address {
+            RAM_ENABLE_START..=RAM_ENABLE_END => {
+                self.ram_enabled = value == 0x0A;
+            },
+            ROM_BANK_NUM_START..=ROM_BANK_NUM_END => {
+                let bank = (value & 0x1F) as u16;
+                match bank{
+                    0x00 | 0x20 | 0x40 | 0x60 => {
+                        self.rom_bank = bank + 1;
+                    },
+                    _ => {
+                        self.rom_bank = bank;
+                    }
+                }
+            },
+            RAM_BANK_NUM_START..=RAM_BANK_NUM_END => {
+                let bits = value & 0b11;
+
+                if self.rom_mode {
+                    self.rom_bank |= (bits << 5) as u16;
+                } else {
+                    self.ram_bank = bits;
+                }
+            },
+            ROM_RAM_MODE_START..=ROM_RAM_MODE_END => {
+                self.rom_mode = value == 0;
+            },
+            _ => unreachable!()
+        }
     }
 
     pub fn read_ram(&self, address: u16) -> u8 {
-        let relative_address = address - EXTERNAL_RAM_START;
-        self.ram[relative_address as usize]
+        match self.mbc {
+            MBC::NONE | MBC::MBC1 => {
+                let relative_address = (address - EXTERNAL_RAM_START) as usize;
+                let bank_address = (self.ram_bank as usize) * RAM_BANK_SIZE + relative_address;
+                self.ram[bank_address]
+            },
+            _ => unimplemented!()
+        }
     }
 
     pub fn write_ram(&mut self, address: u16, value: u8) {
-        let relative_address = address - EXTERNAL_RAM_START;
-        self.ram[relative_address as usize] = value;
+        match self.mbc {
+            MBC::NONE => {
+                let relative_address = address - EXTERNAL_RAM_START;
+                self.ram[relative_address as usize] = value;
+            },
+            MBC::MBC1 => { self.mbc1_write_ram(address, value); },
+            _ => unimplemented!()
+        }
+    }
+
+    fn mbc1_write_ram(&mut self, address: u16, value: u8) {
+        if self.ram_enabled {
+            let relative_address = (address - EXTERNAL_RAM_START) as usize;
+            let ram_address = (self.ram_bank as usize) * RAM_BANK_SIZE + relative_address;
+            self.ram[ram_address] = value;
+        }
     }
 
     pub fn get_title(&self) -> &str {
@@ -123,4 +204,6 @@ impl Cart {
         let cart_type = self.rom[CART_TYPE_ADDRESS];
         has_external_ram.contains(&cart_type)
     }
+
+
 }
