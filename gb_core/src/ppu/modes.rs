@@ -18,6 +18,7 @@ pub enum LcdMode {
 pub enum LcdResult {
     NoAction,
     RenderFrame,
+    RenderLine,
 }
 
 impl LcdMode {
@@ -91,8 +92,9 @@ impl Lcd {
             }
             LcdMode::VRAMRead => {
                 if self.cycles >= VRAM_READ_LEN {
-                    self.cycles -= VRAM_READ_LEN;
+                    self.cycles = 0;
                     self.mode = LcdMode::HBLANK;
+                    result = LcdResult::RenderLine;
                 }
             }
         }

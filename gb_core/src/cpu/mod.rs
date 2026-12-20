@@ -493,9 +493,13 @@ impl Cpu {
         
         match ppu_result.lcd_result {
             LcdResult::RenderFrame => {
+                self.bus.render_scanline();
                 self.enable_interupt_type(Interrupts::Vblank, true);
                 draw_time = true;
             },
+            LcdResult::RenderLine => {
+                self.bus.render_scanline();
+            }
             _ => {},
         }
         

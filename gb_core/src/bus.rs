@@ -116,6 +116,10 @@ impl Bus {
         self.ppu.render()
     }
 
+    pub fn render_scanline(&mut self) {
+        self.ppu.render_scanline();
+    }
+
     pub fn press_button(&mut self, button: Button, pressed: bool) {
         self.io.set_button(button, pressed);
     }
