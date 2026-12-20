@@ -21,6 +21,11 @@ const RAM_SIZE_ADDRESS: usize = 0x0149;
 const ROM_BANK_SIZE: usize = 0x4000;
 const RAM_BANK_SIZE: usize = 0x2000;
 
+const ROM_BANK_LOW_START: u16 = 0x2000;
+const ROM_BANK_LOW_END: u16 = 0x2FFF;
+const ROM_BANK_HIGH_START: u16 = 0x3000;
+const ROM_BANK_HIGH_END: u16 = 0x3FFF;
+
 const RAM_ENABLE_START: u16     = 0x0000;
 const RAM_ENABLE_END: u16       = 0x1FFF;
 const ROM_BANK_NUM_START: u16   = 0x2000;
@@ -122,6 +127,7 @@ impl Cart {
                 MBC::MBC1 => { self.mbc1_write_rom(address, value); },
                 MBC::MBC2 => { self.mbc2_write_rom(address, value); },
                 MBC::MBC3 => { self.mbc3_write_rom(address, value); },
+                MBC::MBC5 => { self.mbc5_write_rom(address, value); },
                 _ => unimplemented!()
             }
     }
@@ -189,9 +195,28 @@ impl Cart {
         }
     }
 
+    fn mbc5_write_rom(&mut self, address: u16, value: u8) {
+        match address {
+            RAM_ENABLE_START..=RAM_ENABLE_END => {
+                self.ram_enabled = value == 0x0A;
+            },
+            ROM_BANK_LOW_START..=ROM_BANK_LOW_END => {
+                self.rom_bank &= 0xFF00;
+                self.rom_bank |= value as u16;
+            },
+            ROM_BANK_HIGH_START..=ROM_BANK_HIGH_END => {
+                self.rom_bank.set_bit(9, value != 0);
+            },
+            RAM_BANK_NUM_START..=RAM_BANK_NUM_END => {
+                self.ram_bank = value & 0x0F;
+            },
+            _ => { unreachable!(); },
+        }
+    }
+
     pub fn read_ram(&self, address: u16) -> u8 {
         match self.mbc {
-            MBC::NONE | MBC::MBC1 | MBC::MBC2 => {
+            MBC::NONE | MBC::MBC1 | MBC::MBC2 | MBC::MBC5 => {
                 self.read_ram_helper(address)
             },
             MBC::MBC3 => {
@@ -221,7 +246,7 @@ impl Cart {
                 let relative_address = address - EXTERNAL_RAM_START;
                 self.ram[relative_address as usize] = value;
             },
-            MBC::MBC1 | MBC::MBC2 => { self.mbc12_write_ram(address, value); },
+            MBC::MBC1 | MBC::MBC2 | MBC::MBC5 => { self.mbc12_write_ram(address, value); },
             MBC::MBC3 => self.mbc3_write_ram(address, value),
             _ => unimplemented!()
         }
