@@ -1,5 +1,7 @@
 use std::str::from_utf8;
 
+use crate::utils::BitOperations;
+
 pub const ROM_START: u16 = 0x0000;
 pub const ROM_END: u16 = 0x7FFF;
 
@@ -23,6 +25,8 @@ const RAM_BANK_NUM_START: u16   = 0x4000;
 const RAM_BANK_NUM_END: u16     = 0x5FFF;
 const ROM_RAM_MODE_START: u16   = 0x6000;
 const ROM_RAM_MODE_END: u16     = 0x7FFF;
+
+const MBC2_ROM_CONTROL_BIT: u8 = 8;
 
 const RAM_SIZES: [usize; 6] = [
     0,
@@ -110,6 +114,7 @@ impl Cart {
             match self.mbc {
                 MBC::NONE => {},
                 MBC::MBC1 => { self.mbc1_write_rom(address, value); },
+                MBC::MBC2 => { self.mbc2_write_rom(address, value); },
                 _ => unimplemented!()
             }
     }
@@ -146,9 +151,18 @@ impl Cart {
         }
     }
 
+    fn mbc2_write_rom(&mut self, address: u16, value: u8) {
+        let bank_swap = address.get_bit(MBC2_ROM_CONTROL_BIT);
+        if bank_swap {
+            self.rom_bank = (value & 0x0F) as u16;
+        } else {
+            self.ram_enabled = value == 0x0A;
+        }
+    }
+
     pub fn read_ram(&self, address: u16) -> u8 {
         match self.mbc {
-            MBC::NONE | MBC::MBC1 => {
+            MBC::NONE | MBC::MBC1 | MBC::MBC2 => {
                 let relative_address = (address - EXTERNAL_RAM_START) as usize;
                 let bank_address = (self.ram_bank as usize) * RAM_BANK_SIZE + relative_address;
                 self.ram[bank_address]
@@ -163,12 +177,12 @@ impl Cart {
                 let relative_address = address - EXTERNAL_RAM_START;
                 self.ram[relative_address as usize] = value;
             },
-            MBC::MBC1 => { self.mbc1_write_ram(address, value); },
+            MBC::MBC1 | MBC::MBC2 => { self.mbc12_write_ram(address, value); },
             _ => unimplemented!()
         }
     }
 
-    fn mbc1_write_ram(&mut self, address: u16, value: u8) {
+    fn mbc12_write_ram(&mut self, address: u16, value: u8) {
         if self.ram_enabled {
             let relative_address = (address - EXTERNAL_RAM_START) as usize;
             let ram_address = (self.ram_bank as usize) * RAM_BANK_SIZE + relative_address;
