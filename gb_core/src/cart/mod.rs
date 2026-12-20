@@ -1,3 +1,7 @@
+mod rtc;
+
+use rtc::Rtc;
+
 use std::str::from_utf8;
 
 use crate::utils::BitOperations;
@@ -53,6 +57,7 @@ pub struct Cart {
     rom_bank: u16,
     ram_bank: u8,
     mbc: MBC,
+    rtc: Rtc,
     rom_mode: bool,
     ram_enabled: bool,
 }
@@ -65,6 +70,7 @@ impl Cart {
             rom_bank: 1,
             ram_bank: 0,
             mbc: MBC::NONE,
+            rtc: Rtc::new(),
             rom_mode: true,
             ram_enabled: false,
         }
@@ -115,6 +121,7 @@ impl Cart {
                 MBC::NONE => {},
                 MBC::MBC1 => { self.mbc1_write_rom(address, value); },
                 MBC::MBC2 => { self.mbc2_write_rom(address, value); },
+                MBC::MBC3 => { self.mbc3_write_rom(address, value); },
                 _ => unimplemented!()
             }
     }
@@ -160,15 +167,52 @@ impl Cart {
         }
     }
 
+    fn mbc3_write_rom(&mut self, address: u16, value: u8) {
+        match address {
+            RAM_ENABLE_START..=RAM_ENABLE_END => {
+                self.ram_enabled = value == 0x0A;
+            },
+            ROM_BANK_NUM_START..=ROM_BANK_NUM_END => {
+                if value == 0x00 {
+                    self.rom_bank = 0x01;
+                } else {
+                    self.rom_bank = value as u16;
+                }
+            },
+            RAM_BANK_NUM_START..=RAM_BANK_NUM_END => {
+                self.ram_bank = value;
+            },
+            ROM_RAM_MODE_START..=ROM_RAM_MODE_END => {
+                self.rtc.write_byte(self.ram_bank, value);
+            },
+            _ => { unreachable!(); },
+        }
+    }
+
     pub fn read_ram(&self, address: u16) -> u8 {
         match self.mbc {
             MBC::NONE | MBC::MBC1 | MBC::MBC2 => {
-                let relative_address = (address - EXTERNAL_RAM_START) as usize;
-                let bank_address = (self.ram_bank as usize) * RAM_BANK_SIZE + relative_address;
-                self.ram[bank_address]
+                self.read_ram_helper(address)
             },
+            MBC::MBC3 => {
+                self.mbc3_read_ram(address)
+            }
             _ => unimplemented!()
         }
+    }
+
+    fn mbc3_read_ram(&self, address: u16) -> u8 {
+        if self.rtc.is_enabled() && (0x08 <= self.ram_bank && self.ram_bank <= 0x0C) {
+            self.rtc.read_byte(self.ram_bank)
+        } else {
+            self.read_ram_helper(address)
+        }
+    }
+
+    fn read_ram_helper(&self, address: u16) -> u8 {
+        let relative_address = (address - EXTERNAL_RAM_START) as usize;
+        let bank_address = (self.ram_bank as usize) * RAM_BANK_SIZE + relative_address;
+        self.ram[bank_address]
     }
 
     pub fn write_ram(&mut self, address: u16, value: u8) {
@@ -178,11 +222,34 @@ impl Cart {
                 self.ram[relative_address as usize] = value;
             },
             MBC::MBC1 | MBC::MBC2 => { self.mbc12_write_ram(address, value); },
+            MBC::MBC3 => self.mbc3_write_ram(address, value),
             _ => unimplemented!()
         }
     }
 
     fn mbc12_write_ram(&mut self, address: u16, value: u8) {
+        if self.ram_enabled {
+            let relative_address = (address - EXTERNAL_RAM_START) as usize;
+            let ram_address = (self.ram_bank as usize) * RAM_BANK_SIZE + relative_address;
+            self.ram[ram_address] = value;
+        }
+    }
+
+    fn mbc3_write_ram(&mut self, address: u16, value: u8) {
+        match self.ram_bank {
+            0x00..=0x03 => {
+                self.write_ram_helper(address, value);
+            },
+            0x08..=0x0C => {
+                if self.ram_enabled {
+                    self.rtc.write_byte(self.ram_bank, value);
+                }
+            },
+            _ => {}
+        }
+    }
+
+    fn write_ram_helper(&mut self, address: u16, value: u8) {
         if self.ram_enabled {
             let relative_address = (address - EXTERNAL_RAM_START) as usize;
             let ram_address = (self.ram_bank as usize) * RAM_BANK_SIZE + relative_address;
