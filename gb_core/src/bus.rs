@@ -61,7 +61,7 @@ impl Bus {
             _ => {
                 //let offset = address - VRAM_END - 1;
                 //self.ram[offset as usize]
-                unreachable!()
+                0
             }
         }
     }
@@ -75,7 +75,7 @@ impl Bus {
                 self.ppu.write_vram(address, value);
             },
             EXTERNAL_RAM_START..=EXTERNAL_RAM_END => {
-                self.rom.write_cart(address, value);
+                self.rom.write_ram(address, value);
             },
             WRAM_START..=ECHO_END => {
                 self.wram.write_u8(address, value);
@@ -99,7 +99,7 @@ impl Bus {
             _ => {
                 //let offset = address - VRAM_END - 1;
                 //self.ram[offset as usize] = value;
-                unreachable!()
+                {}
             }
         }
     }

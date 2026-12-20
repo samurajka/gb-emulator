@@ -160,7 +160,7 @@ impl Cart {
             ROM_RAM_MODE_START..=ROM_RAM_MODE_END => {
                 self.rom_mode = value == 0;
             },
-            _ => unreachable!()
+            _ => unreachable!("fn mbc1_write_rom: Tried to reach address {}", address)
         }
     }
 
