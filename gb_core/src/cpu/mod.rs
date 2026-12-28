@@ -80,6 +80,9 @@ pub struct Cpu {
     interupts_enabled: bool,
     halted: bool,
     bus: Bus,
+    last_read: Option<u16>,
+    last_write: Option<u16>,
+    dirty_battery: bool,
 }
 
 impl Cpu {
@@ -98,6 +101,9 @@ impl Cpu {
             interupts_enabled: false,
             halted: false,
             bus: Bus::new(),
+            last_read: None,
+            last_write: None,
+            dirty_battery: false,
         };
 
         cpu.write_ram(0xFF10, 0x80);
@@ -253,7 +259,8 @@ impl Cpu {
     }
 
     pub fn write_ram(&mut self, address: u16, value: u8) {
-        self.bus.write_ram(address, value);
+        self.last_write = Some(address);
+        self.dirty_battery |= self.bus.write_ram(address, value);
     }
 
     pub fn decrement_register_pair(&mut self, rp: RegisterPair) {
@@ -572,5 +579,21 @@ impl Cpu {
 
     pub fn get_title(&self) -> &str {
         self.bus.get_title()
+    }
+
+    pub fn clean_battery(&mut self) {
+        self.dirty_battery = false;
+    }
+
+    pub fn is_battery_dirty(&self) -> bool {
+        self.dirty_battery
+    }
+
+    pub fn get_battery_data(&self) -> &[u8] {
+        self.bus.get_battery_data()
+    }
+
+    pub fn set_battery_data(&mut self, data: &[u8]) {
+        self.bus.set_battery_data(data);
     }
 }

@@ -105,6 +105,14 @@ impl Cart {
         self.ram = vec![0; ram_size];
     }
 
+    pub fn get_battery_data(&self) -> &[u8] {
+        &self.ram
+    }
+
+    pub fn set_battery_data(&mut self, data: &[u8]) {
+        self.ram.copy_from_slice(data);
+    }
+
     pub fn load_cart(&mut self, rom: &[u8]) {
         self.rom = rom.to_vec();
         self.mbc = self.get_mbc();
@@ -287,7 +295,7 @@ impl Cart {
         from_utf8(data).unwrap().trim_end_matches(char::from(0))
     }
 
-    pub fn has_better(&self) -> bool {
+    pub fn has_battery(&self) -> bool {
         let has_battery = [
             0x03, 0x06, 0x09,
             0x0D, 0x0F, 0x10,

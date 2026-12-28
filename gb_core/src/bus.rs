@@ -66,7 +66,8 @@ impl Bus {
         }
     }
 
-    pub fn write_ram(&mut self, address: u16, value: u8) {
+    pub fn write_ram(&mut self, address: u16, value: u8) -> bool {
+        let mut battery_write = false;
         match address {
             ROM_START..=ROM_END => {
                 self.rom.write_cart(address, value);
@@ -76,6 +77,7 @@ impl Bus {
             },
             EXTERNAL_RAM_START..=EXTERNAL_RAM_END => {
                 self.rom.write_ram(address, value);
+                battery_write = true;
             },
             WRAM_START..=ECHO_END => {
                 self.wram.write_u8(address, value);
@@ -102,6 +104,7 @@ impl Bus {
                 {}
             }
         }
+        battery_write
     }
 
     pub fn load_rom(&mut self, data: &[u8]) {
@@ -138,5 +141,17 @@ impl Bus {
 
     pub fn get_title(&self) -> &str {
         self.rom.get_title()
+    }
+
+    pub fn get_battery_data(&self) -> &[u8] {
+        self.rom.get_battery_data()
+    }
+
+    pub fn has_battery(&self) -> bool {
+        self.rom.has_battery()
+    }
+
+    pub fn set_battery_data(&mut self, data: &[u8]) {
+        self.rom.set_battery_data(data);
     }
 }
