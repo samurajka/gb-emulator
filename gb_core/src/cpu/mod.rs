@@ -491,6 +491,8 @@ impl Cpu {
     }
 
     pub fn tick(&mut self) -> bool {
+        self.last_read = None;
+        self.last_write = None;
         let mut draw_time = false;
         let cycles = if self.halted { 1 } else { opcodes::execute(self) };
         let ppu_result = self.bus.update_ppu(cycles);
@@ -509,6 +511,8 @@ impl Cpu {
             }
             _ => {},
         }
+
+        self.bus.update_apu(cycles);
         
         let timer_interupt = self.bus.update_timer(cycles);
         if timer_interupt {

@@ -3,6 +3,7 @@ use crate::ppu::{Ppu, VRAM_START, VRAM_END, LCD_REG_START, LCD_REG_STOP, PpuUpda
 use crate::utils::*;
 use crate::io::{Button, IO, IO_END as IO_END, IO_START};
 use crate::wram::{ECHO_END, WRAM, WRAM_END, WRAM_START};
+use crate::apu::{Apu, ARAM_START, ARAM_END};
 
 const OAM_DMA: u16 = 0xFF46;
 
@@ -14,6 +15,7 @@ pub struct Bus {
     //ram: [u8; 0x6000],
     rom: Cart,
     ppu: Ppu,
+    apu: Apu,
     io: IO,
     wram: WRAM,
     hram: [u8; HRAM_SIZE],
@@ -28,6 +30,7 @@ impl Bus {
             io: IO::new(),
             wram: WRAM::new(),
             hram: [0; HRAM_SIZE],
+            apu: Apu::new()
         }
     }
 
@@ -51,6 +54,9 @@ impl Bus {
             IO_START..=IO_END => {
                 self.io.read_u8(address)
             },
+            ARAM_START..=ARAM_END => {
+                self.apu.read_u8(address)
+            }
             LCD_REG_START..=LCD_REG_STOP => {
                 self.ppu.read_lcd_reg(address)
             },
@@ -88,6 +94,9 @@ impl Bus {
             IO_START..=IO_END => {
                 self.io.write_u8(address, value);
             },
+            ARAM_START..=ARAM_END => {
+                self.apu.write_u8(address, value);
+            }
             LCD_REG_START..=LCD_REG_STOP => {
                 if address == OAM_DMA {
                     self.dma_transfer(value);
@@ -113,6 +122,10 @@ impl Bus {
 
     pub fn update_ppu(&mut self, cycles: u8) -> PpuUpdateResult {
         return self.ppu.update(cycles)
+    }
+
+    pub fn update_apu(&mut self, cycles: u8) {
+        self.apu.update(cycles);
     }
 
     pub fn render(&self) -> [u8; DISPLAY_BUFFER] {
