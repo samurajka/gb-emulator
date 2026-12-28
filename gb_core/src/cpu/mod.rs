@@ -596,4 +596,8 @@ impl Cpu {
     pub fn set_battery_data(&mut self, data: &[u8]) {
         self.bus.set_battery_data(data);
     }
+
+    pub fn has_battery(&self) -> bool {
+        self.bus.has_battery()
+    }
 }

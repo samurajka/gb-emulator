@@ -17,8 +17,9 @@ use sdl3::rect::Rect;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 use std::env;
-use std::fs::File;
+use std::fs::{File, OpenOptions};
 use std::io::Read;
+use std::io::prelude::*;
 use std::process::exit;
 use std::thread;
 
@@ -51,6 +52,7 @@ fn main_thread() {
     let filename = &args[1];
     let rom = load_rom(filename);
     gb.load_rom(&rom);
+    load_battery_save(&mut gb, filename);
     let title= format!("Emulating: {}", gb.get_title());
     let title = title.as_str();
     
@@ -89,7 +91,7 @@ fn main_thread() {
             }
         }
 
-        tick_until_draw(&mut gb, &mut gbd);
+        tick_until_draw(&mut gb, &mut gbd, title);
         let frame = gb.render();
         draw_screen(&frame, &mut canvas);
 
@@ -124,10 +126,10 @@ fn draw_screen(data: &[u8], canvas: &mut Canvas<Window>) {
     canvas.present();
 }
 
-fn tick_until_draw(gb: &mut Cpu, gbd: &mut Debugger) {
+fn tick_until_draw(gb: &mut Cpu, gbd: &mut Debugger, gamename: &str) {
     loop {
         let render = gb.tick();
-
+        
         gbd.check_breakpoints(gb.get_pc());
         if gbd.is_debugging() {
             gbd.print_info();
@@ -140,6 +142,10 @@ fn tick_until_draw(gb: &mut Cpu, gbd: &mut Debugger) {
         if render {
             break;
         }
+    }
+
+    if gb.is_battery_dirty() {
+        write_battery_save(gb, &gamename);
     }
 }
 
@@ -154,5 +160,31 @@ fn key2button(key: Keycode) -> Option<Button> {
         Keycode::X =>       { Some(Button::A) },
         Keycode::Z =>       { Some(Button::B) },
         _ =>                { None },
+    }
+}
+
+fn write_battery_save(gb: &mut Cpu, gamename: &str) {
+    if gb.has_battery() {
+        let battery_data = gb.get_battery_data();
+        let mut filename = gamename.to_owned();
+        filename.push_str(".sav");
+
+        let mut file = OpenOptions::new().write(true).create(true).open(filename).expect("Error opening file");
+        file.write(battery_data).unwrap();
+        gb.clean_battery();
+    }
+}
+
+fn load_battery_save(gb: &mut Cpu, gamename: &str) {
+    if gb.has_battery() {
+        let mut battery_data: Vec<u8> = Vec::new();
+        let mut filename = gamename.to_owned();
+        filename.push_str(".sav");
+
+        let file = OpenOptions::new().read(true).open(filename);
+        if file.is_ok() {
+            file.unwrap().read_to_end(&mut battery_data).expect("Error reading save file");
+            gb.set_battery_data(&battery_data);
+        }
     }
 }
